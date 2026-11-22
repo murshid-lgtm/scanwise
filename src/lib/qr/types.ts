@@ -44,7 +44,7 @@ export const TYPES: Record<QrType, TypeDef> = {
       { key: "ssid", label: "Network name (SSID)", placeholder: "Cafe-Guest" },
       { key: "security", label: "Security", kind: "select", options: [
         { value: "WPA", label: "WPA / WPA2 / WPA3" }, { value: "WEP", label: "WEP (old)" }, { value: "nopass", label: "None (open)" }] },
-      { key: "password", label: "Password", kind: "password", optional: true, hint: "Written into the image itself: anyone with the code can read it. Use a guest network." },
+      { key: "password", label: "Password", kind: "password", optional: true, hint: "Phones show this to whoever scans, so keep it to a guest network." },
       { key: "hidden", label: "Hidden network (doesn't broadcast its name)", kind: "checkbox", optional: true },
     ],
   },

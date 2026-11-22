@@ -2,15 +2,15 @@ import { BRAND } from "@/lib/brand";
 import { PLANS } from "@/lib/plans";
 
 export const FAQ: [string, string][] = [
-  ["What's the difference between editable and static codes?", "A static code stores its content inside the image, so it can never change. An editable (dynamic) code stores a short link to us; we send each scan to the destination you've set, which you can change whenever you like."],
-  ["How do I change where an editable code goes?", "Open it in your dashboard, edit the destination and save. The very next scan goes to the new place. Nothing about the printed image changes."],
-  ["Do the codes expire?", "No. Static codes work forever with no server involved. Editable codes keep working on every plan, including after you cancel a paid plan."],
-  ["Which file types can I download?", "SVG for print (it scales to any size) and PNG from 512 to 4096 pixels for screens and documents."],
-  ["What do scan stats include?", "Date and time, device type, browser, operating system and country when available. Link previews and bots are counted separately. We never store IP addresses."],
-  ["Will people see ads when they scan?", `Never. ${BRAND.name} sends scanners straight to your destination, or to a simple one-button page for things like phone numbers and contact cards.`],
-  ["What happens if I pause or delete a code?", "Paused codes show a short 'switched off' page until you turn them back on. Deleted codes show a 'removed' page, and their short link is never given to anyone else."],
-  ["Are there limits?", `The free plan includes ${PLANS.free.dynamic} editable codes and unlimited static codes (up to 1,000 saved). Scans are never capped on any plan.`],
-  ["Can I delete my account?", "Yes, from Settings. It removes your codes, logos and scan history for good."],
+  ["Will the code still scan with my logo in it?", "Yes. Adding a logo switches the code to its highest error correction, which lets roughly a quarter of it be covered and still read. Test with your own phone before printing anyway."],
+  ["I printed 500 flyers and the link changed. Now what?", `If it's an editable code, open it in ${BRAND.name}, paste the new link and save. The flyers start pointing to the new page on the next scan. Static codes can't be changed, which is why we offer both.`],
+  ["How small can I print a code?", "About 2 × 2 cm for short links, read from close up. For posters read from a distance, a rough rule is one tenth of the scanning distance. Use the SVG file so it stays sharp at any size."],
+  ["Does someone need an app to scan it?", "No. The built-in camera on iPhones and on almost all Android phones reads QR codes."],
+  ["What can I see about scans?", "When scans happen, what kind of device and browser, and the country when the network shares it. Link previews and crawlers are kept out of your totals. We don't record IP addresses."],
+  ["What does a scanner see when they open my code?", `Your page, directly. ${BRAND.name} adds no ads or waiting screens. Phone numbers, contact cards, texts and emails open a small page with one button.`],
+  ["Can I switch a code off without deleting it?", "Yes, pause it. Scanners see a short notice until you switch it back on. Deleting is permanent, and the short link is never reused."],
+  ["How many codes can I make for free?", `${PLANS.free.dynamic} editable codes and as many static codes as you like (we keep up to 1,000 in your list). Scans are never limited.`],
+  ["How do I close my account?", "Settings → Delete account. Your codes, logos and scan history are erased."],
 ];
 
 export function Faq({ items = FAQ }: { items?: [string, string][] }) {

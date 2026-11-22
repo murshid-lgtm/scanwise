@@ -16,21 +16,19 @@ const GALLERY: { label: string; d: Partial<Design> }[] = [
 ];
 
 const DIFF = [
-  ["Change it after it's printed", "Editable codes point at a short link you own. Move it to a new page any time; the sticker on the table stays."],
-  ["Designs that still scan", "Every style is checked against phone decoders, and we stop you from saving colours a camera can't read."],
-  ["Straight to the destination", "One hop, no ads, no countdown pages. Your customers land where you sent them."],
-  ["Scan counts without spying", "See when, on what device and roughly where. We never store IP addresses."],
+  ["Your logo in the middle", "Upload it once. We raise the code's error correction and size the logo so it still reads at a glance."],
+  ["Links that are yours for good", "Every editable code gets a random short link that is never handed to anyone else, even after you delete it."],
+  ["No app needed to scan", "Codes open in the camera that's already on every iPhone and Android phone."],
+  ["Free means free", "Static codes cost nothing, carry no watermark and never stop working."],
 ];
 
 const STEPS = [
-  ["Pick what it opens", "A link, Wi-Fi, WhatsApp chat, contact card, map pin and more."],
-  ["Make it yours", "Colours, gradients, dot and corner shapes, a label frame and your logo."],
-  ["Download", "SVG for print, PNG up to 4096px for screens."],
-  ["Update whenever", "Change an editable code's destination; the next scan follows."],
-  ["Watch the scans", "Daily scans, devices and your busiest codes."],
+  ["Fill in the details", "Choose a link, Wi-Fi, chat, contact card or one of five other types."],
+  ["Style and test it", "Shape, colour, frame and logo. Point your own phone at the preview."],
+  ["Print, then keep control", "Editable codes can be pointed somewhere new later, and you see every scan."],
 ];
 
-const USES = ["Restaurant menus", "Business cards", "Flyers and posters", "Product packaging", "Events and tickets", "Shop windows", "Property signs", "Classrooms", "Hotels and rentals"];
+const USES = ["Coffee shops", "Salons and clinics", "Real estate listings", "Gyms", "Wedding invitations", "Conference badges", "Product labels", "Delivery bags", "Church and community notices", "Car dealerships"];
 
 export default function Home() {
   return (
@@ -43,7 +41,7 @@ export default function Home() {
             <h1 className="text-4xl font-extrabold tracking-tight text-balance md:text-6xl">QR codes you can <span className="text-accent">change after printing</span></h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-muted text-pretty">Make a code for a link, Wi-Fi, WhatsApp or contact card in seconds. Add your brand, swap the destination whenever you like, and see how many people scan it.</p>
             <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold">
-              {["No reprints when a link changes", "PNG and SVG files", "Private scan stats"].map((t) => (
+              {["Edit the link any time", "Logo and brand colours", "Unlimited scans, no ads"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-success text-[11px] text-white" aria-hidden>✓</span>{t}</li>
               ))}
             </ul>
@@ -53,7 +51,7 @@ export default function Home() {
       </section>
 
       <section id="different" className="mx-auto max-w-6xl px-5 py-16">
-        <h2 className="text-3xl font-extrabold tracking-tight">Built for codes that live on paper</h2>
+        <h2 className="text-3xl font-extrabold tracking-tight">Why people switch to us</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DIFF.map(([h, p]) => (<div key={h} className="card p-5"><h3 className="font-extrabold">{h}</h3><p className="mt-2 text-sm text-muted">{p}</p></div>))}
         </div>
@@ -94,8 +92,8 @@ export default function Home() {
 
       <section id="how-it-works" className="bg-ink py-16 text-white">
         <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-3xl font-extrabold tracking-tight">From idea to printed in two minutes</h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-5">
+          <h2 className="text-3xl font-extrabold tracking-tight">Three steps, then it runs itself</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map(([h, p], i) => (
               <li key={h} className="rounded-lg bg-white/5 p-5 ring-1 ring-white/10">
                 <span className="grid size-8 place-items-center rounded-full bg-accent text-sm font-extrabold">{i + 1}</span>

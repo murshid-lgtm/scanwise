@@ -8,14 +8,14 @@ import { Faq } from "@/components/site/Faq";
 
 const GUIDE: Record<string, { steps: [string, string][]; where: string[]; faq: [string, string][] }> = {
   wifi: {
-    steps: [["Type your network details", "Name, security type and password, exactly as your router has them."], ["Test it", "Point your phone camera at the preview before you print."], ["Put it where guests wait", "Reception desks, tables, room cards."]],
-    where: ["Cafés and restaurants", "Holiday rentals", "Offices and meeting rooms", "Events"],
-    faq: [["Is it safe to put my Wi-Fi password in a code?", "Anyone who scans it can read the password, just like a printed card. Use a guest network for public places."], ["I changed my password. Does the code update?", "No. Wi-Fi codes are always static, so make a new one after changing the password."], ["Does it work on iPhone and Android?", "Yes, the built-in camera on recent iPhones and Android phones joins the network directly."]],
+    steps: [["Copy the details from your router", "The network name and password are usually on a sticker underneath it."], ["Print it big enough to scan across a table", "About 4 cm square works for most counters and table tents."], ["Make a fresh one when the password changes", "Wi-Fi codes hold the password itself, so they can't be updated."]],
+    where: ["Waiting rooms", "Airbnb welcome books", "Coworking desks", "Family visiting at home"],
+    faq: [["Can anyone read my password from the code?", "Yes: the password is part of the code, so anyone holding it can see it. Put a guest network on it, not the one your work devices use."], ["Which phones can join with it?", "Current iPhones and Android phones join straight from the camera. Some older Androids need the Google Lens or a scanner app."], ["My network doesn't show its name. Will it work?", "Tick “Hidden network” so the phone knows to look for it."]],
   },
 };
 const fallback = (label: string) => ({
-  steps: [["Fill in the details", `Enter what your ${label.toLowerCase()} code should open.`], ["Check the preview", "Scan it with your own phone before printing."], ["Download and print", "SVG for print, PNG for screens."]] as [string, string][],
-  where: ["Flyers and posters", "Packaging", "Business cards", "Shop counters"],
+  steps: [["Type what it should open", `Everything a ${label.toLowerCase()} code needs, in one short form.`], ["Grab the file", "SVG stays sharp in print; PNG suits slides and websites."], ["Scan it yourself first", "Thirty seconds with your own phone saves a reprint."]] as [string, string][],
+  where: ["Shop counters", "Leaflets", "Invoices and receipts", "Vehicle signage"],
   faq: [["Can I change it later?", "Codes made on this page are static. Sign up free to make an editable version you can change after printing."], ["Is it really free?", "Yes. Static codes are free and unlimited, with no watermark."]] as [string, string][],
 });
 
