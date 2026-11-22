@@ -1,0 +1,23 @@
+import { test } from "@playwright/test";
+const UAS = ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"];
+test("screens", async ({ page, request }) => {
+  const out = "replica/clone-screens/";
+  await page.goto("/"); await page.getByLabel("Destination URL").fill("najdcoffee.com/menu");
+  await page.screenshot({ path: out + "S01-home.png", fullPage: true });
+  await page.goto("/pricing"); await page.screenshot({ path: out + "S03-pricing.png", fullPage: true });
+  await page.goto("/login?next=/dashboard/new"); await page.getByPlaceholder("you@example.com").fill("demo@scanwise.dev"); await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/dashboard/new");
+  await page.getByLabel("Name").fill("Café table menu"); await page.getByLabel("Destination URL").fill("najdcoffee.com/menu");
+  await page.getByRole("radio", { name: "Liquid" }).click(); await page.getByRole("radio", { name: "Round" }).click();
+  await page.getByRole("tab", { name: "Colours" }).click(); await page.getByRole("button", { name: "Violet" }).click();
+  await page.getByRole("tab", { name: "Frame" }).click(); await page.getByRole("radio", { name: "Label below" }).click(); await page.getByRole("button", { name: "SEE THE MENU" }).click();
+  await page.screenshot({ path: out + "S06-new.png", fullPage: true });
+  await page.getByRole("button", { name: "Create QR code" }).click(); await page.waitForURL(/created=1/);
+  const path = new URL((await page.locator("a[href*='/r/']").first().getAttribute("href"))!).pathname;
+  for (let i = 0; i < 40; i++) await request.get(path, { maxRedirects: 0, headers: { "user-agent": UAS[i % 7 < 4 ? i % 2 : i % 4], "x-vercel-ip-country": ["SA", "AE", "SA", "EG", "SA"][i % 5] } });
+  await page.screenshot({ path: out + "S07-code.png", fullPage: true });
+  await page.goto(page.url().split("?")[0] + "?tab=stats"); await page.waitForTimeout(500);
+  await page.screenshot({ path: out + "S08-stats.png", fullPage: true });
+  await page.goto("/dashboard"); await page.screenshot({ path: out + "S05-list.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto("/"); await page.screenshot({ path: out + "S01-home-mobile.png" });
+});

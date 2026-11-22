@@ -1,0 +1,47 @@
+feature,area,priority,original,clone,notes
+Instant static URL QR on the home page without sign-up,generator,must,yes,yes,
+URL field adds https:// and rejects other schemes,generator,must,yes,yes,
+QR types: URL text Wi-Fi WhatsApp email phone SMS Maps vCard,generator,must,yes,yes,
+Per-type generator landing pages,generator,should,yes,yes,SEO pages
+Download PNG up to 4096px,export,must,yes,yes,
+Download SVG,export,must,yes,yes,
+Foreground and background colours,design,must,yes,yes,
+Gradients,design,should,yes,yes,
+Six module patterns,design,must,yes,yes,
+Six corner styles,design,must,yes,yes,
+Frames with call-to-action text,design,should,yes,yes,
+Logo upload with max error correction,design,must,yes,yes,
+Contrast check blocks unreadable colours,design,must,yes,yes,
+Preview matches download,design,must,yes,yes,
+Sign in with Google,account,must,yes,partial,wired; needs your Google OAuth keys to test
+Dynamic codes behind permanent unguessable short links,dynamic,must,yes,yes,
+Edit a dynamic code's destination after printing,dynamic,must,yes,yes,
+Direct single-hop redirect with no ads,dynamic,must,yes,yes,
+One-button landing page for text phone SMS email vCard,dynamic,must,yes,yes,
+Paused code shows inactive page,dynamic,must,yes,yes,
+Deleted code shows deleted page,dynamic,should,yes,yes,
+Destination rules: no private addresses or own short links,dynamic,must,yes,yes,
+Codes list with search and filter,dashboard,must,yes,yes,
+Duplicate pause delete codes,dashboard,must,yes,yes,
+Scans over time with date range,analytics,must,yes,yes,
+Device browser OS breakdown,analytics,must,yes,yes,
+Country when available,analytics,should,yes,yes,
+Bot scans counted separately,analytics,should,yes,yes,
+No IP addresses stored,analytics,must,yes,yes,
+Top codes,analytics,should,yes,yes,
+Plan limits on editable codes (2/10/50/500),billing,must,yes,yes,own limits 3/25/100/1000
+Static codes fair-use cap of 1000,billing,should,yes,yes,
+Recurring billing with upgrade and cancel,billing,must,yes,partial,Stripe Checkout + portal + webhooks written; untested until keys are added
+Downgrade keeps oldest N editable and makes rest read-only,billing,should,yes,yes,
+Time-of-day destination rules,dynamic,could,yes,no,not built yet
+Invoices on billing page,billing,should,yes,partial,via Stripe Customer Portal; needs keys
+Delete account removes everything,account,must,yes,yes,
+Mobile friendly creation and editing,general,should,yes,yes,
+Pricing page with yearly toggle,marketing,should,yes,yes,
+Abuse report page,legal,could,yes,partial,"email-based, no form"
+FAQ and legal pages,marketing,could,yes,yes,
+Custom short domain,dynamic,could,soon,skip,not shipped by the original
+Team seats,team,could,soon,skip,not shipped by the original
+Bulk creation from CSV,dashboard,could,soon,skip,not shipped by the original
+API access,platform,could,soon,skip,not shipped by the original
+White-label and client workspaces,team,could,soon,skip,not shipped by the original

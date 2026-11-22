@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Generated from replica/design/tokens.json — change values there, not here. */
+@theme {
+  --color-bg: #ffffff;
+  --color-surface: #f6f5fb;
+  --color-border: #e4e2ee;
+  --color-border-input: #857f99;
+  --color-ink: #16131f;
+  --color-muted: #5d576e;
+  --color-accent: #5b3df5;
+  --color-accent-soft: #eeeaff;
+  --color-on-accent: #ffffff;
+  --color-danger: #c2283a;
+  --color-success: #17784a;
+  --color-warning: #8a5a00;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --shadow-card: 0 1px 2px rgba(22,19,31,.05), 0 2px 8px rgba(22,19,31,.06);
+  --shadow-pop: 0 16px 40px rgba(22,19,31,.14);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html { color: var(--color-ink); background: var(--color-bg); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 h-10 text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap;
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility btn-primary {
+  @apply btn bg-accent text-on-accent hover:bg-[#4a2de0];
+}
+@utility btn-secondary {
+  @apply btn bg-bg text-ink border border-border hover:bg-surface;
+}
+@utility btn-ghost {
+  @apply btn text-ink hover:bg-surface;
+}
+@utility btn-danger {
+  @apply btn bg-danger text-white hover:bg-[#a51f30];
+}
+@utility btn-sm {
+  @apply h-8 px-3 text-xs;
+}
+@utility btn-lg {
+  @apply h-12 px-6 text-base;
+}
+@utility input {
+  @apply w-full rounded-sm border border-border-input bg-bg px-3 h-10 text-sm placeholder:text-muted/70 focus:outline-2 focus:outline-accent focus:border-accent;
+}
+textarea.input { min-height: 5rem; height: auto; padding-top: .5rem; padding-bottom: .5rem; }
+@utility label {
+  @apply block text-sm font-semibold mb-1.5;
+}
+@utility hint {
+  @apply text-xs text-muted mt-1;
+}
+@utility card {
+  @apply bg-bg border border-border rounded-lg shadow-card;
+}
+@utility chip {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold;
 }

@@ -1,0 +1,11 @@
+import { NextResponse } from "next/server";
+import { currentUser } from "@/lib/codes";
+import { billingEnabled, portalUrl } from "@/lib/billing";
+
+export async function POST() {
+  const u = await currentUser();
+  if (!u) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  if (!billingEnabled) return NextResponse.json({ error: "Payments aren't connected yet." }, { status: 503 });
+  try { return NextResponse.json({ url: await portalUrl(u) }); }
+  catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+}
