@@ -1,5 +1,6 @@
 import { PlanCards } from "@/components/site/PlanCards";
 import { Faq } from "@/components/site/Faq";
+import { Reveal, SplitHeadline } from "@/components/motion/Reveal";
 
 export const metadata = { title: "Pricing" };
 
@@ -13,10 +14,10 @@ const BILLING_FAQ: [string, string][] = [
 export default function Pricing() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-14">
-      <h1 className="display max-w-[16ch] text-5xl md:text-6xl">Pay for the codes you edit.</h1>
+      <SplitHeadline text="Pay for the codes you edit." className="display max-w-[16ch] text-5xl md:text-6xl" />
       <p className="mt-5 max-w-[50ch] text-lg text-muted">Scans are unlimited on every plan, static codes are always free, and nothing you&apos;ve printed stops working if you cancel.</p>
-      <div className="mt-12"><PlanCards /></div>
-      <div className="mt-20 max-w-3xl"><h2 className="display-sm text-2xl">Billing questions</h2><Faq items={BILLING_FAQ} /></div>
+      <Reveal delay={0.3} className="mt-12"><PlanCards /></Reveal>
+      <Reveal className="mt-20 max-w-3xl"><h2 className="display-sm text-2xl">Billing questions</h2><Faq items={BILLING_FAQ} /></Reveal>
     </div>
   );
 }

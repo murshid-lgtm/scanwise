@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TYPES, type QrType } from "@/lib/qr/types";
 import { renderSvg, type Design } from "@/lib/qr/render";
-import { TypeIcon } from "@/components/icons";
+import { motion, AnimatePresence } from "motion/react";
 
 export type Row = {
   id: string; name: string; type: QrType; dynamic: boolean; status: "active" | "paused"; readOnly: boolean;
@@ -60,11 +60,13 @@ export function CodeList({ rows }: { rows: Row[] }) {
           <option value="all">All types</option>{Object.values(TYPES).map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
         </select>
       </div>
-      {msg && <p role="status" className={`rounded-md p-3 text-sm ${msg.ok ? "bg-[#e8f6ee] text-success" : "bg-[#fdecee] text-danger"}`}>{msg.t}</p>}
+      {msg && <motion.p key={msg.t} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} role="status" className={`rounded-md p-3 text-sm ${msg.ok ? "bg-[#e8f6ee] text-success" : "bg-[#fdecee] text-danger"}`}>{msg.t}</motion.p>}
       {shown.length === 0 ? <p className="border-y border-ink/15 py-8 text-center text-sm text-muted">No codes match that search.</p> : (
         <ul className="divide-y divide-ink/15 border-y border-ink">
-          {shown.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-4 py-4">
+          <AnimatePresence initial={false}>
+          {shown.map((r, i) => (
+            <motion.li key={r.id} layout className="flex flex-wrap items-center gap-4 py-4"
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(i, 8) * 0.03 } }} exit={{ opacity: 0, x: -24, transition: { duration: 0.25 } }}>
               <Link href={`/dashboard/codes/${r.id}`} className={`size-14 shrink-0 bg-white p-1 shadow-paper [&>svg]:size-full ${r.status === "paused" ? "opacity-40" : ""}`} aria-label={`Open ${r.name}`}
                 dangerouslySetInnerHTML={{ __html: renderSvg(r.payload, { ...r.design, frame: "none" }, { size: 56 }).svg }} />
               <div className="min-w-0 flex-1">
@@ -85,8 +87,9 @@ export function CodeList({ rows }: { rows: Row[] }) {
                 <button type="button" className="btn-ghost btn-sm" disabled={!!busy} onClick={() => act(r, "duplicate")}>Duplicate</button>
                 <button type="button" className="btn-ghost btn-sm text-danger" disabled={!!busy} onClick={() => setConfirm(r)}>Delete</button>
               </div>
-            </li>
+            </motion.li>
           ))}
+          </AnimatePresence>
         </ul>
       )}
       {confirm && (

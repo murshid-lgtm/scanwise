@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { TYPES, typeBySlug } from "@/lib/qr/types";
 import { PublicGenerator } from "@/components/qr/PublicGenerator";
 import { Faq } from "@/components/site/Faq";
+import { Reveal, SplitHeadline } from "@/components/motion/Reveal";
 
 const GUIDE: Record<string, { steps: [string, string][]; where: string[]; faq: [string, string][] }> = {
   wifi: {
@@ -31,17 +32,17 @@ export default async function TypePage({ params }: { params: Promise<{ type: str
   const g = GUIDE[t.type] ?? fallback(t.label);
   return (
     <div className="mx-auto max-w-6xl px-5 py-14">
-      <h1 className="display max-w-[18ch] text-4xl md:text-5xl">{t.label} QR code generator</h1>
+      <SplitHeadline text={`${t.label} QR code generator`} className="display max-w-[18ch] text-4xl md:text-5xl" />
       <p className="mt-4 max-w-[52ch] text-lg text-muted">{t.blurb} Free, no sign-up, no watermark.</p>
-      <div className="mt-10 border-t border-ink pt-8"><PublicGenerator fixedType={t.type} /></div>
-      <div className="mt-14 grid gap-10 md:grid-cols-2">
+      <Reveal delay={0.25} className="mt-10 border-t-4 border-ink bg-panel p-5 shadow-[0_30px_60px_-30px_rgba(21,19,16,.35)] sm:p-8"><PublicGenerator fixedType={t.type} /></Reveal>
+      <Reveal className="mt-20 grid gap-10 md:grid-cols-2">
         <section><h2 className="display-sm text-2xl">How to make one</h2>
           <ol className="mt-4 space-y-4">{g.steps.map(([h, p], i) => <li key={h} className="grid grid-cols-[2rem_1fr] border-t border-ink/15 pt-3"><span className="spec pt-0.5">{String(i + 1).padStart(2, "0")}</span><span><strong className="font-semibold">{h}</strong><br /><span className="text-muted">{p}</span></span></li>)}</ol>
         </section>
         <section><h2 className="display-sm text-2xl">Where it works well</h2>
           <ul className="mt-4 divide-y divide-ink/15 border-t border-ink/15">{g.where.map((w) => <li key={w} className="py-3">{w}</li>)}</ul>
         </section>
-      </div>
+      </Reveal>
       <section className="mt-16"><h2 className="display-sm text-2xl">Questions</h2><Faq items={g.faq} /></section>
       <section className="mt-16"><h2 className="display-sm text-xl">Other generators</h2>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent hover:decoration-accent">{o.label}</Link>)}</div>

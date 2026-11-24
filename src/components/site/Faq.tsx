@@ -1,3 +1,6 @@
+"use client";
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { BRAND } from "@/lib/brand";
 import { PLANS } from "@/lib/plans";
 
@@ -14,16 +17,34 @@ export const FAQ: [string, string][] = [
 ];
 
 export function Faq({ items = FAQ }: { items?: [string, string][] }) {
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="mt-8 border-t border-ink">
-      {items.map(([q, a]) => (
-        <details key={q} className="group border-b border-ink/15 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 py-4 font-semibold hover:text-accent">
-            {q}<span className="font-mono text-muted group-open:hidden" aria-hidden>+</span><span className="hidden font-mono text-muted group-open:inline" aria-hidden>−</span>
-          </summary>
-          <p className="max-w-[68ch] pb-5 text-muted">{a}</p>
-        </details>
-      ))}
+      {items.map(([q, a], i) => {
+        const on = open === i;
+        return (
+          <div key={q} className="border-b border-ink/15">
+            <h3>
+              <button type="button" aria-expanded={on} aria-controls={`faq-${i}`} onClick={() => setOpen(on ? null : i)}
+                className="group flex w-full items-baseline justify-between gap-6 py-5 text-left text-lg font-semibold transition-colors hover:text-accent">
+                {q}
+                <span aria-hidden className="relative size-3 shrink-0 self-center">
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-current" />
+                  <span className={`absolute inset-y-0 left-1/2 w-px bg-current transition-transform duration-300 ${on ? "scale-y-0" : ""}`} />
+                </span>
+              </button>
+            </h3>
+            <AnimatePresence initial={false}>
+              {on && (
+                <motion.div id={`faq-${i}`} key="a" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+                  <p className="max-w-[68ch] pb-6 text-muted">{a}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -22,7 +22,11 @@ export function QrPreview({ text, design, empty, label = "QR code preview", capt
       <div className="relative">
         <CropMarks />
         {svg ? (
-          <div role="img" aria-label={label} className="bg-white p-3 shadow-paper [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div className="relative overflow-hidden bg-white p-3 shadow-paper">
+            <div role="img" aria-label={label} className="[&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+            {/* A printer-head sweep each time the code changes, so you see it update. */}
+            <span key={`${text}${JSON.stringify(design).length}`} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[10%] animate-[scanline_.9s_cubic-bezier(.22,1,.36,1)_1_both] bg-gradient-to-b from-transparent via-accent/25 to-accent/60 [border-bottom:2px_solid_var(--color-accent)]" />
+          </div>
         ) : (
           <div role="img" aria-label="Empty QR preview" className="grid aspect-square w-full place-items-center bg-white p-8 text-center text-sm text-muted shadow-paper">
             <span className="max-w-[16ch]">{empty ?? "Your code appears here as you type"}</span>

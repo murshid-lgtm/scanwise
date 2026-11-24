@@ -3,6 +3,7 @@ import { Logo } from "@/components/icons";
 import { BRAND } from "@/lib/brand";
 import { TYPES } from "@/lib/qr/types";
 import { auth } from "@/auth";
+import { FloatingHeader } from "@/components/motion/FloatingHeader";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -16,8 +17,8 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export async function SiteHeader() {
   const s = await auth();
   return (
-    <header className="border-b border-ink/15">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5">
+    <FloatingHeader>
+      <div className="flex h-14 items-center gap-8 px-4">
         <Link href="/" aria-label={`${BRAND.name} home`}><Wordmark /></Link>
         <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-muted md:flex">
           <Link href="/#types" className="hover:text-ink">Code types</Link>
@@ -31,12 +32,12 @@ export async function SiteHeader() {
           ) : (
             <>
               <Link href="/login" className="btn-ghost btn-sm hidden sm:inline-flex">Sign in</Link>
-              <Link href="/login?next=/dashboard/new" className="btn-secondary btn-sm">Create an account</Link>
+              <Link href="/login?next=/dashboard/new" className="btn-primary btn-sm">Create an account</Link>
             </>
           )}
         </div>
       </div>
-    </header>
+    </FloatingHeader>
   );
 }
 
@@ -71,6 +72,9 @@ export function SiteFooter() {
             <li><a href={`mailto:${BRAND.supportEmail}`} className="hover:text-bg">Contact</a></li>
           </ul>
         </div>
+      </div>
+      <div aria-hidden className="mx-auto max-w-6xl overflow-hidden px-5">
+        <p className="display translate-y-[18%] select-none whitespace-nowrap text-[clamp(52px,14.5vw,186px)] leading-none text-bg/[.07]">{BRAND.name}</p>
       </div>
       <div className="border-t border-bg/15">
         <p className="mx-auto max-w-6xl px-5 py-5 font-mono text-[11px] text-bg/50">© {new Date().getFullYear()} {BRAND.name} · QR Code is a registered trademark of DENSO WAVE INCORPORATED.</p>

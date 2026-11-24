@@ -1,9 +1,17 @@
 import Link from "next/link";
 import { PublicGenerator } from "@/components/qr/PublicGenerator";
-import { TYPES } from "@/lib/qr/types";
 import { renderSvg, PATTERN_LABELS, CORNER_LABELS, type Design } from "@/lib/qr/render";
 import { PLANS } from "@/lib/plans";
 import { Faq } from "@/components/site/Faq";
+import { HomeHero } from "@/components/motion/HomeHero";
+import { PinnedDemo } from "@/components/motion/PinnedDemo";
+import { Marquee } from "@/components/motion/Marquee";
+import { TypeIndex } from "@/components/motion/TypeIndex";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
+import { StaggerItem } from "@/components/motion/StaggerItem";
+import { Tilt } from "@/components/motion/Tilt";
+import { StrikeList } from "@/components/motion/StrikeList";
+import { Magnetic } from "@/components/motion/Magnetic";
 
 // Real renders from the same engine as the editor. Each caption is the exact setting used.
 const SPECIMENS: { use: string; d: Partial<Design> }[] = [
@@ -27,27 +35,31 @@ const COMPARE: [string, string, string][] = [
 export default function Home() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-20 pt-14 md:pt-20">
-        <h1 className="display max-w-[15ch] text-[44px] sm:text-6xl md:text-[76px]">
-          Print it once. Point it <span className="text-accent">anywhere</span> later.
-        </h1>
-        <p className="mt-6 max-w-[52ch] text-lg text-muted">
-          QR codes for menus, flyers, packaging and business cards. Change where an editable code goes after it&apos;s printed, and see how often it&apos;s scanned.
-        </p>
-        <div className="mt-14 border-t border-ink pt-8">
+      <HomeHero />
+
+      <section id="make" className="relative z-10 mx-auto max-w-6xl scroll-mt-24 px-5">
+        <Reveal className="border-t-4 border-ink bg-panel p-5 shadow-[0_30px_60px_-30px_rgba(21,19,16,.35)] sm:p-8">
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="display-sm text-2xl">Make one now</h2>
+            <p className="spec">No account · static · PNG or SVG</p>
+          </div>
           <PublicGenerator />
-        </div>
+        </Reveal>
       </section>
 
-      <section className="border-y border-ink/15 bg-panel">
-        <div className="mx-auto max-w-6xl px-5 py-20">
-          <div className="grid gap-10 md:grid-cols-[1fr_1.6fr]">
-            <div>
-              <h2 className="display-sm text-3xl md:text-4xl">Static or editable?</h2>
-              <p className="mt-4 max-w-[38ch] text-muted">
-                Both scan the same. The difference shows up the day your menu moves, your number changes or a campaign ends.
-              </p>
-            </div>
+      <div className="mt-24 -rotate-1 bg-accent text-on-accent">
+        <Marquee items={["Menus", "Flyers", "Packaging", "Business cards", "Posters", "Shelf labels", "Wi-Fi cards", "Event badges"]} />
+      </div>
+
+      <div className="mt-24"><PinnedDemo /></div>
+
+      <section className="mx-auto max-w-6xl px-5 py-28">
+        <div className="grid gap-10 md:grid-cols-[1fr_1.6fr]">
+          <Reveal>
+            <h2 className="display text-4xl md:text-5xl">Static or editable?</h2>
+            <p className="mt-5 max-w-[38ch] text-muted">Both scan the same. The difference shows up the day your menu moves, your number changes or a campaign ends.</p>
+          </Reveal>
+          <Reveal delay={0.1}>
             <table className="w-full border-collapse text-left text-[15px]">
               <caption className="sr-only">Static and editable codes compared</caption>
               <thead>
@@ -59,82 +71,80 @@ export default function Home() {
               </thead>
               <tbody>
                 {COMPARE.map(([k, a, b]) => (
-                  <tr key={k} className="border-b border-ink/15 align-top">
-                    <th scope="row" className="py-3 pr-4 font-normal text-muted">{k}</th>
-                    <td className="py-3 pr-4">{a}</td>
-                    <td className="py-3">{b}</td>
+                  <tr key={k} className="border-b border-ink/15 align-top transition-colors hover:bg-panel">
+                    <th scope="row" className="py-3.5 pr-4 font-normal text-muted">{k}</th>
+                    <td className="py-3.5 pr-4">{a}</td>
+                    <td className="py-3.5">{b}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      <section id="styles" className="mx-auto max-w-6xl px-5 py-20">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="display-sm max-w-[20ch] text-3xl md:text-4xl">Styled to match what it&apos;s printed on</h2>
-          <p className="max-w-[44ch] text-muted">Six dot shapes, six corner shapes, your colours, a label and your logo. Every combination is tested against phone decoders before it ships.</p>
+      <section id="styles" className="scroll-mt-24 bg-surface py-28">
+        <div className="mx-auto max-w-6xl px-5">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="display max-w-[16ch] text-4xl md:text-5xl">Styled to match what it&apos;s printed on</h2>
+            <p className="max-w-[40ch] text-muted">Six dot shapes, six corner shapes, your colours, a label and your logo. Every combination is tested against phone decoders before it ships.</p>
+          </Reveal>
+          <Stagger as="ul" className="mt-14 grid grid-cols-2 gap-5 md:grid-cols-3 md:gap-8">
+            {SPECIMENS.map((s, i) => (
+              <StaggerItem key={s.use} as="li" className={i % 3 === 1 ? "md:translate-y-10" : ""}>
+                <Tilt>
+                  <div className="bg-[#fbf9f4] p-5 sm:p-7">
+                    <div className="mx-auto w-full max-w-[200px] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg("https://scan.example/" + s.use, s.d, { size: 200 }).svg }} />
+                    <div className="mt-5 border-t border-ink/15 pt-3">
+                      <p className="text-sm font-semibold">{s.use}</p>
+                      <p className="spec mt-1">{PATTERN_LABELS[s.d.pattern!]} dots · {CORNER_LABELS[s.d.corner!]} corners</p>
+                    </div>
+                  </div>
+                </Tilt>
+              </StaggerItem>
+            ))}
+          </Stagger>
         </div>
-        <ul className="mt-10 grid grid-cols-2 border-l border-t border-ink/15 md:grid-cols-3">
-          {SPECIMENS.map((s) => (
-            <li key={s.use} className="border-b border-r border-ink/15 p-6 md:p-8">
-              <div className="mx-auto w-full max-w-[180px] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg("https://scan.example/" + s.use, s.d, { size: 180 }).svg }} />
-              <p className="mt-5 text-sm font-semibold">{s.use}</p>
-              <p className="spec mt-1">{PATTERN_LABELS[s.d.pattern!]} dots · {CORNER_LABELS[s.d.corner!]} corners{s.d.frame && s.d.frame !== "none" ? " · label" : ""}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
-      <section id="types" className="mx-auto max-w-6xl px-5 py-12">
-        <h2 className="display-sm text-3xl md:text-4xl">What a code can open</h2>
-        <ol className="mt-8 border-t border-ink">
-          {Object.values(TYPES).map((t, i) => (
-            <li key={t.type} className="border-b border-ink/15">
-              <Link href={`/qr/${t.slug}`} className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-4 py-4 sm:grid-cols-[2.5rem_12rem_1fr_auto]">
-                <span className="spec col-start-1 row-start-1">{String(i + 1).padStart(2, "0")}</span>
-                <span className="col-start-2 row-start-1 font-semibold group-hover:text-accent">{t.label}</span>
-                <span className="col-start-2 row-start-2 text-sm text-muted sm:col-start-3 sm:row-start-1">{t.blurb}{!t.canBeDynamic && " Static only."}</span>
-                <span aria-hidden className="col-start-3 row-start-1 text-muted transition-transform group-hover:translate-x-1 group-hover:text-accent sm:col-start-4">→</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 max-w-[70ch] text-sm text-muted">Links, WhatsApp and map pins open directly. Text, phone, SMS, email and contact codes open a small page with one button, so nothing is dialled or sent without a tap.</p>
+      <section id="types" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-28">
+        <Reveal><h2 className="display text-4xl md:text-5xl">What a code can open</h2></Reveal>
+        <TypeIndex />
+        <p className="mt-5 max-w-[70ch] text-sm text-muted">Links, WhatsApp and map pins open directly. Text, phone, SMS, email and contact codes open a small page with one button, so nothing is dialled or sent without a tap.</p>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="grid gap-12 md:grid-cols-[1fr_1fr_1fr]">
-          <div>
-            <h2 className="display-sm text-3xl md:text-4xl">Scan counts without the tracking</h2>
-            <p className="mt-4 text-muted">Enough to know whether the poster by the door is working.</p>
-          </div>
-          <div>
+      <section className="mx-auto max-w-6xl px-5 pb-28">
+        <div className="grid gap-12 md:grid-cols-3">
+          <Reveal>
+            <h2 className="display text-4xl md:text-5xl">Scan counts, not tracking</h2>
+            <p className="mt-5 text-muted">Enough to know whether the poster by the door is working.</p>
+          </Reveal>
+          <Reveal delay={0.1}>
             <h3 className="border-b border-ink pb-2 font-semibold">Recorded for each scan</h3>
             <ul className="mt-2 divide-y divide-ink/15 text-[15px]">
               {["Date and time, in your time zone", "Phone, tablet or computer", "Browser and operating system", "Country, when the network reports it"].map((x) => <li key={x} className="py-2.5">{x}</li>)}
             </ul>
-          </div>
-          <div>
+          </Reveal>
+          <Reveal delay={0.2}>
             <h3 className="border-b border-ink pb-2 font-semibold">Never recorded</h3>
-            <ul className="mt-2 divide-y divide-ink/15 text-[15px] text-muted">
-              {["IP addresses", "Precise location", "Cookies on the scanner's phone", "Link-preview bots in your totals"].map((x) => <li key={x} className="py-2.5">{x}</li>)}
-            </ul>
-          </div>
+            <StrikeList items={["IP addresses", "Precise location", "Cookies on the scanner's phone", "Link-preview bots in your totals"]} />
+          </Reveal>
         </div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-6xl px-5 py-12">
-        <h2 className="display-sm text-3xl md:text-4xl">Questions people ask before printing</h2>
+      <section id="faq" className="mx-auto max-w-4xl scroll-mt-24 px-5 pb-28">
+        <Reveal><h2 className="display text-4xl md:text-5xl">Questions people ask before printing</h2></Reveal>
         <Faq />
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pt-16">
-        <div className="flex flex-wrap items-center justify-between gap-6 border-t border-ink pt-10">
-          <p className="display-sm max-w-[24ch] text-2xl md:text-3xl">Your first {PLANS.free.dynamic} editable codes are free.</p>
-          <Link href="/login?next=/dashboard/new" className="btn-primary btn-lg">Create an editable code</Link>
-        </div>
+      <section className="px-3">
+        <Reveal className="mx-auto max-w-6xl overflow-hidden bg-accent px-6 py-16 text-on-accent sm:px-12 sm:py-24">
+          <p className="display max-w-[14ch] text-[clamp(40px,7vw,88px)]">Your first {PLANS.free.dynamic} editable codes are free.</p>
+          <div className="mt-10 flex flex-wrap items-center gap-6">
+            <Magnetic strength={0.4}><Link href="/login?next=/dashboard/new" className="btn btn-lg bg-bg text-ink hover:bg-white">Create an editable code</Link></Magnetic>
+            <Link href="/pricing" className="text-on-accent/85 underline decoration-on-accent/40 underline-offset-4 hover:decoration-on-accent">See pricing</Link>
+          </div>
+        </Reveal>
       </section>
     </>
   );
