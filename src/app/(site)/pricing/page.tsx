@@ -13,12 +13,10 @@ const BILLING_FAQ: [string, string][] = [
 export default function Pricing() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-14">
-      <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-4xl font-extrabold tracking-tight">Pay for codes you edit. Scans are on us.</h1>
-        <p className="mt-3 text-lg text-muted">Pay for the number of codes you want to keep editing. Everything else is included.</p>
-      </div>
-      <div className="mt-10"><PlanCards /></div>
-      <div className="mx-auto mt-16 max-w-3xl"><h2 className="text-2xl font-extrabold">Billing questions</h2><Faq items={BILLING_FAQ} /></div>
+      <h1 className="display max-w-[16ch] text-5xl md:text-6xl">Pay for the codes you edit.</h1>
+      <p className="mt-5 max-w-[50ch] text-lg text-muted">Scans are unlimited on every plan, static codes are always free, and nothing you&apos;ve printed stops working if you cancel.</p>
+      <div className="mt-12"><PlanCards /></div>
+      <div className="mt-20 max-w-3xl"><h2 className="display-sm text-2xl">Billing questions</h2><Faq items={BILLING_FAQ} /></div>
     </div>
   );
 }

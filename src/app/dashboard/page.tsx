@@ -16,7 +16,7 @@ export default async function Dashboard() {
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold">My codes</h1>
+        <h1 className="display-sm text-2xl">My codes</h1>
         <Link href="/dashboard/new" className="btn-primary">New code</Link>
       </div>
       <CodeList rows={rows} />

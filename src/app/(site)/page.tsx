@@ -1,147 +1,139 @@
 import Link from "next/link";
 import { PublicGenerator } from "@/components/qr/PublicGenerator";
-import { TypeIcon } from "@/components/icons";
 import { TYPES } from "@/lib/qr/types";
-import { renderSvg, type Design } from "@/lib/qr/render";
-import { BRAND } from "@/lib/brand";
+import { renderSvg, PATTERN_LABELS, CORNER_LABELS, type Design } from "@/lib/qr/render";
+import { PLANS } from "@/lib/plans";
 import { Faq } from "@/components/site/Faq";
 
-const GALLERY: { label: string; d: Partial<Design> }[] = [
-  { label: "Café menu", d: { pattern: "liquid", corner: "round", fg: "#3b1fd1", fg2: "#8b2fc9", frame: "bottom", frameText: "SEE THE MENU" } },
-  { label: "Guest Wi-Fi", d: { pattern: "dots", corner: "circle", fg: "#0b3d91", frame: "top", frameText: "JOIN WI-FI" } },
-  { label: "Business card", d: { pattern: "soft", corner: "soft", fg: "#16131f", eyeColor: "#c2283a" } },
-  { label: "Retail shelf", d: { pattern: "leaf", corner: "leaf", fg: "#0f5132", bg: "#f3faf5", frame: "outline", frameText: "SHOP THIS" } },
-  { label: "Event badge", d: { pattern: "diamond", corner: "target", fg: "#9a2a12", fg2: "#b45309", bg: "#fffaf3" } },
-  { label: "Packaging", d: { pattern: "square", corner: "square", fg: "#16131f", frame: "bottom", frameText: "HOW TO USE" } },
+// Real renders from the same engine as the editor. Each caption is the exact setting used.
+const SPECIMENS: { use: string; d: Partial<Design> }[] = [
+  { use: "Café table tent", d: { pattern: "liquid", corner: "round", fg: "#151310", frame: "bottom", frameText: "SCAN FOR THE MENU" } },
+  { use: "Guest Wi-Fi card", d: { pattern: "dots", corner: "circle", fg: "#123a6b" } },
+  { use: "Business card", d: { pattern: "soft", corner: "soft", fg: "#151310", eyeColor: "#b8320d" } },
+  { use: "Shelf label", d: { pattern: "leaf", corner: "leaf", fg: "#1d4a2e", frame: "top", frameText: "HOW TO USE" } },
+  { use: "Event badge", d: { pattern: "diamond", corner: "target", fg: "#5a1f63", fg2: "#b8320d" } },
+  { use: "Packaging insert", d: { pattern: "square", corner: "square", fg: "#151310" } },
 ];
 
-const DIFF = [
-  ["Your logo in the middle", "Upload it once. We raise the code's error correction and size the logo so it still reads at a glance."],
-  ["Links that are yours for good", "Every editable code gets a random short link that is never handed to anyone else, even after you delete it."],
-  ["No app needed to scan", "Codes open in the camera that's already on every iPhone and Android phone."],
-  ["Free means free", "Static codes cost nothing, carry no watermark and never stop working."],
+const COMPARE: [string, string, string][] = [
+  ["Where the content lives", "Inside the printed image", "On a short link we host"],
+  ["Change it after printing", "No", "Yes, any time"],
+  ["Scan counts", "No", "Yes, without storing IP addresses"],
+  ["Logo, colours and frame", "With an account", "Yes"],
+  ["Keeps working if you cancel", "Always — it needs nothing from us", "Yes, on every plan"],
+  ["Price", "Free, unlimited", `${PLANS.free.dynamic} free, then from $${PLANS.pro.monthly}/month`],
 ];
-
-const STEPS = [
-  ["Fill in the details", "Choose a link, Wi-Fi, chat, contact card or one of five other types."],
-  ["Style and test it", "Shape, colour, frame and logo. Point your own phone at the preview."],
-  ["Print, then keep control", "Editable codes can be pointed somewhere new later, and you see every scan."],
-];
-
-const USES = ["Coffee shops", "Salons and clinics", "Real estate listings", "Gyms", "Wedding invitations", "Conference badges", "Product labels", "Delivery bags", "Church and community notices", "Car dealerships"];
 
 export default function Home() {
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-[480px] bg-[radial-gradient(60%_60%_at_50%_0%,#e6e0ff,transparent)]" />
-        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-14 md:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="chip mb-5 bg-accent-soft text-accent">Free forever plan · no credit card</p>
-            <h1 className="text-4xl font-extrabold tracking-tight text-balance md:text-6xl">QR codes you can <span className="text-accent">change after printing</span></h1>
-            <p className="mx-auto mt-5 max-w-2xl text-lg text-muted text-pretty">Make a code for a link, Wi-Fi, WhatsApp or contact card in seconds. Add your brand, swap the destination whenever you like, and see how many people scan it.</p>
-            <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold">
-              {["Edit the link any time", "Logo and brand colours", "Unlimited scans, no ads"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-success text-[11px] text-white" aria-hidden>✓</span>{t}</li>
-              ))}
+      <section className="mx-auto max-w-6xl px-5 pb-20 pt-14 md:pt-20">
+        <h1 className="display max-w-[15ch] text-[44px] sm:text-6xl md:text-[76px]">
+          Print it once. Point it <span className="text-accent">anywhere</span> later.
+        </h1>
+        <p className="mt-6 max-w-[52ch] text-lg text-muted">
+          QR codes for menus, flyers, packaging and business cards. Change where an editable code goes after it&apos;s printed, and see how often it&apos;s scanned.
+        </p>
+        <div className="mt-14 border-t border-ink pt-8">
+          <PublicGenerator />
+        </div>
+      </section>
+
+      <section className="border-y border-ink/15 bg-panel">
+        <div className="mx-auto max-w-6xl px-5 py-20">
+          <div className="grid gap-10 md:grid-cols-[1fr_1.6fr]">
+            <div>
+              <h2 className="display-sm text-3xl md:text-4xl">Static or editable?</h2>
+              <p className="mt-4 max-w-[38ch] text-muted">
+                Both scan the same. The difference shows up the day your menu moves, your number changes or a campaign ends.
+              </p>
+            </div>
+            <table className="w-full border-collapse text-left text-[15px]">
+              <caption className="sr-only">Static and editable codes compared</caption>
+              <thead>
+                <tr className="border-b border-ink">
+                  <th scope="col" className="w-[38%] pb-3 font-normal"><span className="sr-only">Feature</span></th>
+                  <th scope="col" className="pb-3 font-semibold">Static</th>
+                  <th scope="col" className="pb-3 font-semibold text-accent">Editable</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE.map(([k, a, b]) => (
+                  <tr key={k} className="border-b border-ink/15 align-top">
+                    <th scope="row" className="py-3 pr-4 font-normal text-muted">{k}</th>
+                    <td className="py-3 pr-4">{a}</td>
+                    <td className="py-3">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="styles" className="mx-auto max-w-6xl px-5 py-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="display-sm max-w-[20ch] text-3xl md:text-4xl">Styled to match what it&apos;s printed on</h2>
+          <p className="max-w-[44ch] text-muted">Six dot shapes, six corner shapes, your colours, a label and your logo. Every combination is tested against phone decoders before it ships.</p>
+        </div>
+        <ul className="mt-10 grid grid-cols-2 border-l border-t border-ink/15 md:grid-cols-3">
+          {SPECIMENS.map((s) => (
+            <li key={s.use} className="border-b border-r border-ink/15 p-6 md:p-8">
+              <div className="mx-auto w-full max-w-[180px] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg("https://scan.example/" + s.use, s.d, { size: 180 }).svg }} />
+              <p className="mt-5 text-sm font-semibold">{s.use}</p>
+              <p className="spec mt-1">{PATTERN_LABELS[s.d.pattern!]} dots · {CORNER_LABELS[s.d.corner!]} corners{s.d.frame && s.d.frame !== "none" ? " · label" : ""}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="types" className="mx-auto max-w-6xl px-5 py-12">
+        <h2 className="display-sm text-3xl md:text-4xl">What a code can open</h2>
+        <ol className="mt-8 border-t border-ink">
+          {Object.values(TYPES).map((t, i) => (
+            <li key={t.type} className="border-b border-ink/15">
+              <Link href={`/qr/${t.slug}`} className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-4 py-4 sm:grid-cols-[2.5rem_12rem_1fr_auto]">
+                <span className="spec col-start-1 row-start-1">{String(i + 1).padStart(2, "0")}</span>
+                <span className="col-start-2 row-start-1 font-semibold group-hover:text-accent">{t.label}</span>
+                <span className="col-start-2 row-start-2 text-sm text-muted sm:col-start-3 sm:row-start-1">{t.blurb}{!t.canBeDynamic && " Static only."}</span>
+                <span aria-hidden className="col-start-3 row-start-1 text-muted transition-transform group-hover:translate-x-1 group-hover:text-accent sm:col-start-4">→</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 max-w-[70ch] text-sm text-muted">Links, WhatsApp and map pins open directly. Text, phone, SMS, email and contact codes open a small page with one button, so nothing is dialled or sent without a tap.</p>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <div className="grid gap-12 md:grid-cols-[1fr_1fr_1fr]">
+          <div>
+            <h2 className="display-sm text-3xl md:text-4xl">Scan counts without the tracking</h2>
+            <p className="mt-4 text-muted">Enough to know whether the poster by the door is working.</p>
+          </div>
+          <div>
+            <h3 className="border-b border-ink pb-2 font-semibold">Recorded for each scan</h3>
+            <ul className="mt-2 divide-y divide-ink/15 text-[15px]">
+              {["Date and time, in your time zone", "Phone, tablet or computer", "Browser and operating system", "Country, when the network reports it"].map((x) => <li key={x} className="py-2.5">{x}</li>)}
             </ul>
           </div>
-          <div className="mx-auto mt-10 max-w-4xl"><PublicGenerator compact /></div>
-        </div>
-      </section>
-
-      <section id="different" className="mx-auto max-w-6xl px-5 py-16">
-        <h2 className="text-3xl font-extrabold tracking-tight">Why people switch to us</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DIFF.map(([h, p]) => (<div key={h} className="card p-5"><h3 className="font-extrabold">{h}</h3><p className="mt-2 text-sm text-muted">{p}</p></div>))}
-        </div>
-      </section>
-
-      <section id="features" className="bg-surface py-16">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-extrabold tracking-tight">Six dot styles. Six corners. Your colours and logo.</h2>
-            <p className="mt-3 text-muted">Mix them however you like. The preview is exactly what you download.</p>
-          </div>
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {GALLERY.map((g) => (
-              <figure key={g.label} className="card p-3">
-                <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg("https://example.com/" + g.label, g.d, { size: 200 }).svg }} />
-                <figcaption className="mt-2 text-center text-xs font-bold text-muted">{g.label}</figcaption>
-              </figure>
-            ))}
+          <div>
+            <h3 className="border-b border-ink pb-2 font-semibold">Never recorded</h3>
+            <ul className="mt-2 divide-y divide-ink/15 text-[15px] text-muted">
+              {["IP addresses", "Precise location", "Cookies on the scanner's phone", "Link-preview bots in your totals"].map((x) => <li key={x} className="py-2.5">{x}</li>)}
+            </ul>
           </div>
         </div>
       </section>
 
-      <section id="types" className="mx-auto max-w-6xl px-5 py-16">
-        <h2 className="text-3xl font-extrabold tracking-tight">Nine kinds of code</h2>
-        <p className="mt-3 max-w-2xl text-muted">Links, WhatsApp and map pins go straight to their destination. Text, phone, SMS, email and contacts open a clean one-button page.</p>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Object.values(TYPES).map((t) => (
-            <Link key={t.type} href={`/qr/${t.slug}`} className="card group flex items-start gap-4 p-5 transition hover:border-accent">
-              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"><TypeIcon type={t.type} className="size-6" /></span>
-              <span>
-                <span className="flex items-center gap-2 font-extrabold">{t.label}{!t.canBeDynamic && <span className="chip bg-surface text-muted">static</span>}</span>
-                <span className="mt-1 block text-sm text-muted">{t.blurb}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section id="how-it-works" className="bg-ink py-16 text-white">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-3xl font-extrabold tracking-tight">Three steps, then it runs itself</h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map(([h, p], i) => (
-              <li key={h} className="rounded-lg bg-white/5 p-5 ring-1 ring-white/10">
-                <span className="grid size-8 place-items-center rounded-full bg-accent text-sm font-extrabold">{i + 1}</span>
-                <h3 className="mt-3 font-extrabold">{h}</h3><p className="mt-1 text-sm text-white/70">{p}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="analytics" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
-        <div>
-          <h2 className="text-3xl font-extrabold tracking-tight">Know which codes earn their spot</h2>
-          <ul className="mt-5 space-y-3 text-muted">
-            <li><strong className="text-ink">Scans over time</strong>, in your own time zone</li>
-            <li><strong className="text-ink">Phone, tablet or desktop</strong>, plus browser and OS</li>
-            <li><strong className="text-ink">Country</strong>, when the network shares it</li>
-            <li><strong className="text-ink">Link previews and bots</strong> counted apart, so the numbers are people</li>
-          </ul>
-        </div>
-        <div className="card p-6" aria-label="Example analytics (illustrative)">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">Example · last 30 days</p>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {[["Scans", "1,284"], ["Codes", "7"], ["On phones", "88%"]].map(([k, v]) => (<div key={k} className="rounded-md bg-surface p-3"><p className="text-xs text-muted">{k}</p><p className="text-xl font-extrabold">{v}</p></div>))}
-          </div>
-          <svg viewBox="0 0 300 80" className="mt-5 w-full" aria-hidden>
-            <polyline fill="none" stroke="var(--color-accent)" strokeWidth="2.5" strokeLinejoin="round" points="0,62 20,58 40,60 60,48 80,52 100,40 120,44 140,30 160,36 180,26 200,30 220,18 240,24 260,14 280,20 300,10" />
-          </svg>
-        </div>
-      </section>
-
-      <section className="bg-surface py-16">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-3xl font-extrabold tracking-tight">Where people use {BRAND.name}</h2>
-          <div className="mt-6 flex flex-wrap gap-2">{USES.map((u) => <span key={u} className="rounded-full border border-border bg-bg px-4 py-2 text-sm font-semibold">{u}</span>)}</div>
-        </div>
-      </section>
-
-      <section id="faq" className="mx-auto max-w-3xl px-5 py-16">
-        <h2 className="text-3xl font-extrabold tracking-tight">Questions</h2>
+      <section id="faq" className="mx-auto max-w-6xl px-5 py-12">
+        <h2 className="display-sm text-3xl md:text-4xl">Questions people ask before printing</h2>
         <Faq />
       </section>
 
-      <section className="mx-auto max-w-6xl px-5">
-        <div className="rounded-lg bg-accent px-6 py-12 text-center text-on-accent">
-          <h2 className="text-3xl font-extrabold tracking-tight">Print once. Change it forever.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/85">Start with three editable codes and unlimited static ones, free.</p>
-          <Link href="/login?next=/dashboard/new" className="btn-lg btn mt-6 bg-white text-accent hover:bg-white/90">Create your first code</Link>
+      <section className="mx-auto max-w-6xl px-5 pt-16">
+        <div className="flex flex-wrap items-center justify-between gap-6 border-t border-ink pt-10">
+          <p className="display-sm max-w-[24ch] text-2xl md:text-3xl">Your first {PLANS.free.dynamic} editable codes are free.</p>
+          <Link href="/login?next=/dashboard/new" className="btn-primary btn-lg">Create an editable code</Link>
         </div>
       </section>
     </>

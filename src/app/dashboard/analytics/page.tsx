@@ -11,16 +11,16 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">Analytics</h1>
+        <h1 className="display-sm text-2xl">Analytics</h1>
         <RangeTabs value={range} base="/dashboard/analytics" />
       </div>
       <StatsView s={s} />
       <div className="card p-5">
-        <h3 className="mb-3 text-sm font-extrabold">Top codes</h3>
+        <h3 className="mb-3 text-sm font-semibold">Top codes</h3>
         {s.top.length === 0 ? <p className="text-sm text-muted">No scans yet.</p> : (
           <ol className="divide-y divide-border">{s.top.map((t, i) => (
-            <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm"><span className="w-5 font-extrabold text-muted">{i + 1}</span>
-              <Link href={`/dashboard/codes/${t.id}?tab=stats`} className="flex-1 truncate font-bold hover:text-accent">{t.name}</Link>
+            <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm"><span className="w-5 font-semibold text-muted">{i + 1}</span>
+              <Link href={`/dashboard/codes/${t.id}?tab=stats`} className="flex-1 truncate font-semibold hover:text-accent">{t.name}</Link>
               <span className="tabular-nums">{t.n.toLocaleString()} scans</span></li>))}</ol>
         )}
       </div>

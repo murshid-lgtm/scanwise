@@ -39,11 +39,10 @@ export function CodeList({ rows }: { rows: Row[] }) {
 
   if (!rows.length)
     return (
-      <div className="card grid place-items-center gap-3 px-6 py-16 text-center">
-        <div className="grid size-14 place-items-center rounded-full bg-accent-soft text-accent"><TypeIcon type="url" className="size-7" /></div>
-        <h2 className="text-lg font-extrabold">No codes yet</h2>
-        <p className="max-w-sm text-sm text-muted">Make your first one. Editable codes can be changed after printing; static ones are free and unlimited.</p>
-        <Link href="/dashboard/new" className="btn-primary mt-2">Create a QR code</Link>
+      <div className="border-y border-ink py-16 text-center">
+        <h2 className="display-sm text-2xl">Nothing printed yet</h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Make your first one. Editable codes can be changed after printing; static ones are free and unlimited.</p>
+        <Link href="/dashboard/new" className="btn-primary mt-6">Create your first code</Link>
       </div>
     );
 
@@ -62,24 +61,24 @@ export function CodeList({ rows }: { rows: Row[] }) {
         </select>
       </div>
       {msg && <p role="status" className={`rounded-md p-3 text-sm ${msg.ok ? "bg-[#e8f6ee] text-success" : "bg-[#fdecee] text-danger"}`}>{msg.t}</p>}
-      {shown.length === 0 ? <p className="card p-8 text-center text-sm text-muted">No codes match that search.</p> : (
-        <ul className="card divide-y divide-border">
+      {shown.length === 0 ? <p className="border-y border-ink/15 py-8 text-center text-sm text-muted">No codes match that search.</p> : (
+        <ul className="divide-y divide-ink/15 border-y border-ink">
           {shown.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-4 p-4">
-              <Link href={`/dashboard/codes/${r.id}`} className={`size-14 shrink-0 rounded-sm border border-border p-0.5 [&>svg]:size-full ${r.status === "paused" ? "opacity-40" : ""}`} aria-label={`Open ${r.name}`}
+            <li key={r.id} className="flex flex-wrap items-center gap-4 py-4">
+              <Link href={`/dashboard/codes/${r.id}`} className={`size-14 shrink-0 bg-white p-1 shadow-paper [&>svg]:size-full ${r.status === "paused" ? "opacity-40" : ""}`} aria-label={`Open ${r.name}`}
                 dangerouslySetInnerHTML={{ __html: renderSvg(r.payload, { ...r.design, frame: "none" }, { size: 56 }).svg }} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/dashboard/codes/${r.id}`} className="truncate font-extrabold hover:text-accent">{r.name}</Link>
-                  <span className="chip gap-1 bg-surface text-muted"><TypeIcon type={r.type} className="size-3.5" />{TYPES[r.type].label}</span>
-                  <span className={`chip ${r.dynamic ? "bg-accent-soft text-accent" : "bg-surface text-muted"}`}>{r.dynamic ? "Editable" : "Static"}</span>
-                  {r.status === "paused" && <span className="chip bg-[#fff3d6] text-warning">Paused</span>}
-                  {r.readOnly && <span className="chip bg-[#fff3d6] text-warning">Read-only</span>}
+                  <Link href={`/dashboard/codes/${r.id}`} className="truncate font-semibold hover:text-accent">{r.name}</Link>
+                  <span className="spec">{TYPES[r.type].label}</span>
+                  <span className={`chip ${r.dynamic ? "bg-ink text-bg" : "border border-ink/30 text-muted"}`}>{r.dynamic ? "Editable" : "Static"}</span>
+                  {r.status === "paused" && <span className="chip border border-warning/50 text-warning">Paused</span>}
+                  {r.readOnly && <span className="chip border border-warning/50 text-warning">Read-only</span>}
                 </div>
                 <p className="mt-0.5 truncate text-sm text-muted">{r.summary}</p>
               </div>
               <div className="w-24 text-right text-sm">
-                {r.dynamic ? <><p className="font-extrabold tabular-nums">{r.total.toLocaleString()}</p><p className="text-xs text-muted">{r.recent} in 30 days</p></> : <p className="text-xs text-muted">not tracked</p>}
+                {r.dynamic ? <><p className="font-semibold tabular-nums">{r.total.toLocaleString()}</p><p className="text-xs text-muted">{r.recent} in 30 days</p></> : <p className="text-xs text-muted">not tracked</p>}
               </div>
               <div className="flex gap-1">
                 {r.dynamic && <button type="button" className="btn-ghost btn-sm" disabled={!!busy} onClick={() => act(r, r.status === "paused" ? "resume" : "pause")}>{r.status === "paused" ? "Resume" : "Pause"}</button>}
@@ -93,7 +92,7 @@ export function CodeList({ rows }: { rows: Row[] }) {
       {confirm && (
         <div role="dialog" aria-modal="true" aria-labelledby="del-title" className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}>
           <div className="card w-full max-w-md p-6 shadow-pop">
-            <h2 id="del-title" className="text-lg font-extrabold">Delete “{confirm.name}”?</h2>
+            <h2 id="del-title" className="display-sm text-lg">Delete “{confirm.name}”?</h2>
             <p className="mt-2 text-sm text-muted">{confirm.dynamic ? "Printed copies will stop working: scanners will see a 'removed' page. Its scan history is deleted. This can't be undone." : "It disappears from your list. Printed copies keep working, since static codes don't depend on us."}</p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className="btn-secondary" autoFocus onClick={() => setConfirm(null)}>Cancel</button>

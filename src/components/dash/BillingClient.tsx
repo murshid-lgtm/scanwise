@@ -20,7 +20,7 @@ export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { cu
       {err && <p className="rounded-md bg-[#fdecee] p-3 text-sm text-danger" role="alert">{err}</p>}
       {!enabled && (
         <div className="rounded-md border border-dashed border-warning/50 bg-bg p-4 text-sm">
-          <p className="font-bold text-warning">Payments aren&apos;t connected yet</p>
+          <p className="font-semibold text-warning">Payments aren&apos;t connected yet</p>
           <p className="mt-1 text-muted">Add your Stripe keys and price IDs to turn on checkout. {devSwitch && "Meanwhile, the dev switcher below changes your plan directly so you can test limits."}</p>
           {devSwitch && (
             <div className="mt-3 flex flex-wrap gap-2">{(["free", "pro", "business", "agency"] as PlanId[]).map((p) => (

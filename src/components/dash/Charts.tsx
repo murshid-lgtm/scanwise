@@ -28,7 +28,7 @@ export function Breakdown({ title, rows, country }: { title: string; rows: { k: 
   const total = rows.reduce((s, r) => s + r.n, 0) || 1;
   return (
     <div className="card p-5">
-      <h3 className="mb-3 text-sm font-extrabold">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold">{title}</h3>
       {rows.length === 0 ? <p className="text-sm text-muted">No scans yet.</p> : (
         <ul className="space-y-2.5">
           {rows.map((r) => {
@@ -37,7 +37,7 @@ export function Breakdown({ title, rows, country }: { title: string; rows: { k: 
             return (
               <li key={r.k} className="text-sm">
                 <div className="mb-1 flex justify-between"><span className="font-semibold">{label}</span><span className="text-muted tabular-nums">{r.n} · {pct}%</span></div>
-                <div className="h-1.5 rounded-full bg-surface"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
+                <div className="h-1 bg-surface"><div className="h-full bg-ink" style={{ width: `${pct}%` }} /></div>
               </li>
             );
           })}
@@ -54,10 +54,10 @@ export function StatsView({ s }: { s: Stats }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["Scans", s.total.toLocaleString()], ["On phones", s.total ? `${Math.round((phones / s.total) * 100)}%` : "—"], ["Busiest day", busiest.n ? `${busiest.n}` : "—"], ["Bots & previews", s.bots.toLocaleString()]].map(([k, v]) => (
-          <div key={k} className="card p-4"><p className="text-xs font-semibold text-muted">{k}</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{v}</p></div>
+          <div key={k} className="card p-4"><p className="text-xs font-semibold text-muted">{k}</p><p className="mt-1 display-sm text-2xl tabular-nums">{v}</p></div>
         ))}
       </div>
-      <div className="card p-5"><h3 className="mb-2 text-sm font-extrabold">Scans per day</h3>{s.total ? <LineChart days={s.days} /> : <p className="py-10 text-center text-sm text-muted">No scans in this period yet. Print it, stick it up, and check back.</p>}</div>
+      <div className="card p-5"><h3 className="mb-2 text-sm font-semibold">Scans per day</h3>{s.total ? <LineChart days={s.days} /> : <p className="py-10 text-center text-sm text-muted">No scans in this period yet. Print it, stick it up, and check back.</p>}</div>
       <div className="grid gap-4 md:grid-cols-2">
         <Breakdown title="Devices" rows={s.devices} />
         <Breakdown title="Countries" rows={s.countries} country />

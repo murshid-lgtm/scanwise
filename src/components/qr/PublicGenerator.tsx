@@ -6,42 +6,40 @@ import { DEFAULT_DESIGN } from "@/lib/qr/render";
 import { TypeForm } from "./TypeForm";
 import { QrPreview } from "./QrPreview";
 import { DownloadButtons } from "./DownloadButtons";
-import { TypeIcon } from "@/components/icons";
 
-/** No-account generator: static codes only, plain design. Used on the home page and on each type page. */
-export function PublicGenerator({ fixedType, compact }: { fixedType?: QrType; compact?: boolean }) {
+/** No-account generator: static codes, plain design. Used in the home hero and on each type page. */
+export function PublicGenerator({ fixedType }: { fixedType?: QrType }) {
   const [type, setType] = useState<QrType>(fixedType ?? "url");
   const [all, setAll] = useState<Record<string, QrData>>({});
   const data = all[type] ?? defaultData(type);
   const err = validate(type, data);
   const touched = Object.values(data).some((v) => typeof v === "string" && v.trim());
   const text = useMemo(() => (err ? null : staticPayload(type, data)), [err, type, data]);
+  const caption = text ? `${TYPES[type].label.toUpperCase()} · STATIC · ${text.length} CHARS` : undefined;
 
   return (
-    <div className="card grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_300px]">
+    <div className="grid items-start gap-x-12 gap-y-8 md:grid-cols-[1fr_minmax(240px,300px)]">
       <div>
         {!fixedType && (
-          <div role="tablist" aria-label="QR type" className="mb-5 flex flex-wrap gap-1.5">
-            {(compact ? (["url", "wifi", "whatsapp", "vcard", "text"] as QrType[]) : QR_TYPES).map((t) => (
+          <div role="tablist" aria-label="What the code opens" className="mb-6 flex flex-wrap gap-x-5 gap-y-1 border-b border-ink/15">
+            {QR_TYPES.map((t) => (
               <button key={t} role="tab" type="button" aria-selected={t === type} onClick={() => setType(t)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold ${t === type ? "border-accent bg-accent text-on-accent" : "border-border hover:border-border-input"}`}>
-                <TypeIcon type={t} className="size-4" />{TYPES[t].short}
+                className={`-mb-px border-b-2 pb-2 text-sm transition-colors ${t === type ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                {TYPES[t].short}
               </button>
             ))}
-            {compact && <Link href="/#types" className="px-2 py-1.5 text-sm font-bold text-accent">+4 more</Link>}
           </div>
         )}
         <TypeForm type={type} data={data} onChange={(d) => setAll({ ...all, [type]: d })} idPrefix="pub" />
         {touched && err && <p className="mt-3 text-sm text-danger" role="alert">{err}</p>}
-        <div className="mt-5 rounded-md bg-surface p-4 text-sm">
-          <p><strong>This is a static code:</strong> what you typed is stored inside the image, so it works forever but can&apos;t be changed after printing.</p>
-          <p className="mt-1 text-muted">Want to edit it later, add your logo and colours, and see who scans? <Link href="/login?next=/dashboard/new" className="font-bold text-accent underline-offset-2 hover:underline">Make a free editable code</Link></p>
-        </div>
+        <div className="mt-6"><DownloadButtons text={text} design={DEFAULT_DESIGN} name={TYPES[type].label} /></div>
+        <p className="mt-5 max-w-[60ch] text-sm text-muted">
+          Free, no sign-up. This code holds its content in the image, so it can&apos;t be changed after printing.{" "}
+          <Link href="/login?next=/dashboard/new" className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">Make an editable one instead</Link>
+          {" "}to change it later, add your logo and count scans.
+        </p>
       </div>
-      <div className="flex flex-col gap-4">
-        <QrPreview text={text} design={DEFAULT_DESIGN} />
-        <DownloadButtons text={text} design={DEFAULT_DESIGN} name={TYPES[type].label} />
-      </div>
+      <QrPreview text={text} design={DEFAULT_DESIGN} caption={caption} />
     </div>
   );
 }

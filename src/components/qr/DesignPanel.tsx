@@ -5,12 +5,12 @@ import { logoToDataUrl } from "./download";
 
 const SAMPLE = "https://example.com/abc";
 const PRESETS: { name: string; d: Partial<Design> }[] = [
-  { name: "Ink", d: { fg: "#16131f", fg2: "", bg: "#ffffff" } },
-  { name: "Violet", d: { fg: "#3b1fd1", fg2: "#8b2fc9", bg: "#ffffff" } },
-  { name: "Forest", d: { fg: "#0f5132", fg2: "", bg: "#f3faf5" } },
-  { name: "Ocean", d: { fg: "#0b3d91", fg2: "#0e7490", bg: "#ffffff" } },
-  { name: "Ember", d: { fg: "#9a2a12", fg2: "#b45309", bg: "#fffaf3" } },
-  { name: "Rose", d: { fg: "#9d174d", fg2: "", bg: "#fff5f8" } },
+  { name: "Ink", d: { fg: "#151310", fg2: "", bg: "#ffffff" } },
+  { name: "Vermilion", d: { fg: "#b8320d", fg2: "", bg: "#ffffff" } },
+  { name: "Navy", d: { fg: "#123a6b", fg2: "", bg: "#ffffff" } },
+  { name: "Forest", d: { fg: "#1d4a2e", fg2: "", bg: "#f6f8f2" } },
+  { name: "Plum", d: { fg: "#5a1f63", fg2: "#b8320d", bg: "#ffffff" } },
+  { name: "Sepia", d: { fg: "#4a3320", fg2: "", bg: "#fbf6ec" } },
 ];
 
 function Swatch({ label, value, onChange, id, allowEmpty }: { label: string; value: string; onChange: (v: string) => void; id: string; allowEmpty?: boolean }) {
@@ -31,7 +31,7 @@ function Tiles<T extends string>({ items, labels, value, onPick, preview, name }
     <div role="radiogroup" aria-label={name} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {items.map((it) => (
         <button key={it} type="button" role="radio" aria-checked={value === it} onClick={() => onPick(it)}
-          className={`rounded-md border p-1.5 text-center text-[11px] font-bold transition ${value === it ? "border-accent bg-accent-soft ring-2 ring-accent" : "border-border hover:border-border-input"}`}>
+          className={`rounded-md border p-1.5 text-center text-[11px] font-semibold transition ${value === it ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
           <span className="block aspect-square [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: preview(it) }} />
           <span className="mt-1 block">{labels[it]}</span>
         </button>
@@ -49,10 +49,10 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
 
   return (
     <div>
-      <div role="tablist" aria-label="Design options" className="mb-4 flex gap-1 rounded-md bg-surface p-1">
+      <div role="tablist" aria-label="Design options" className="mb-5 flex gap-5 border-b border-ink/15">
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`flex-1 rounded-sm px-2 py-1.5 text-sm font-bold ${tab === k ? "bg-bg shadow-card" : "text-muted hover:text-ink"}`}>{l}</button>
+            className={`-mb-px border-b-2 pb-2 text-sm ${tab === k ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{l}</button>
         ))}
       </div>
 
@@ -67,8 +67,8 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
-              <button key={p.name} type="button" onClick={() => set(p.d)} className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-bold hover:border-border-input">
-                <span className="size-3.5 rounded-full" style={{ background: p.d.fg2 ? `linear-gradient(135deg, ${p.d.fg}, ${p.d.fg2})` : p.d.fg }} />{p.name}
+              <button key={p.name} type="button" onClick={() => set(p.d)} className="flex items-center gap-1.5 rounded-sm border border-border bg-panel px-2 py-1 text-xs hover:border-ink">
+                <span className="size-3.5 rounded-[2px]" style={{ background: p.d.fg2 ? `linear-gradient(135deg, ${p.d.fg}, ${p.d.fg2})` : p.d.fg }} />{p.name}
               </button>
             ))}
           </div>
@@ -83,8 +83,8 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
               <input id="c-ang" type="range" min={0} max={360} step={15} value={design.gradientAngle ?? 45} onChange={(e) => set({ gradientAngle: +e.target.value })} className="w-full accent-accent" /></div>
           ) : null}
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {design.fg2 ? <button type="button" className="font-bold text-accent" onClick={() => set({ fg2: "" })}>Remove gradient</button> : null}
-            {design.eyeColor ? <button type="button" className="font-bold text-accent" onClick={() => set({ eyeColor: "" })}>Corners match code</button> : null}
+            {design.fg2 ? <button type="button" className="font-semibold text-accent" onClick={() => set({ fg2: "" })}>Remove gradient</button> : null}
+            {design.eyeColor ? <button type="button" className="font-semibold text-accent" onClick={() => set({ eyeColor: "" })}>Corners match code</button> : null}
             <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-accent" checked={!!design.transparent} onChange={(e) => set({ transparent: e.target.checked })} />Transparent background (PNG/SVG)</label>
           </div>
         </div>
@@ -95,7 +95,7 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
           <div role="radiogroup" aria-label="Frame" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FRAMES.map((f) => (
               <button key={f} type="button" role="radio" aria-checked={design.frame === f} onClick={() => set({ frame: f })}
-                className={`rounded-md border p-2 text-center text-xs font-bold ${design.frame === f ? "border-accent bg-accent-soft ring-2 ring-accent" : "border-border hover:border-border-input"}`}>
+                className={`rounded-md border p-2 text-center text-xs font-semibold ${design.frame === f ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
                 <span className="mx-auto block w-16 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg(SAMPLE, { ...design, logo: undefined, frame: f, frameText: "SCAN" }, { size: 64 }).svg }} />
                 <span className="mt-1 block">{FRAME_LABELS[f]}</span>
               </button>
@@ -108,7 +108,7 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
                 <input id="f-text" className="input" maxLength={24} value={design.frameText ?? ""} onChange={(e) => set({ frameText: e.target.value })} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {["SCAN ME", "SEE THE MENU", "JOIN WI-FI", "SAVE CONTACT", "ORDER HERE", "FOLLOW US"].map((t) => (
-                    <button key={t} type="button" className="chip bg-surface text-muted hover:text-ink" onClick={() => set({ frameText: t })}>{t}</button>
+                    <button key={t} type="button" className="chip border border-ink/25 text-muted hover:border-ink hover:text-ink" onClick={() => set({ frameText: t })}>{t}</button>
                   ))}
                 </div>
               </div>

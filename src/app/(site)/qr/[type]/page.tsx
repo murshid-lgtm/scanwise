@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { TYPES, typeBySlug } from "@/lib/qr/types";
 import { PublicGenerator } from "@/components/qr/PublicGenerator";
-import { TypeIcon } from "@/components/icons";
 import { Faq } from "@/components/site/Faq";
 
 const GUIDE: Record<string, { steps: [string, string][]; where: string[]; faq: [string, string][] }> = {
@@ -31,22 +30,21 @@ export default async function TypePage({ params }: { params: Promise<{ type: str
   if (!t) notFound();
   const g = GUIDE[t.type] ?? fallback(t.label);
   return (
-    <div className="mx-auto max-w-5xl px-5 py-12">
-      <div className="flex items-center gap-3 text-accent"><TypeIcon type={t.type} className="size-8" /><span className="text-sm font-extrabold uppercase tracking-wider">{t.label}</span></div>
-      <h1 className="mt-3 text-4xl font-extrabold tracking-tight">Free {t.label.toLowerCase()} QR code generator</h1>
-      <p className="mt-3 max-w-2xl text-lg text-muted">{t.blurb} No sign-up, no watermark, works on any phone camera.</p>
-      <div className="mt-8"><PublicGenerator fixedType={t.type} /></div>
+    <div className="mx-auto max-w-6xl px-5 py-14">
+      <h1 className="display max-w-[18ch] text-4xl md:text-5xl">{t.label} QR code generator</h1>
+      <p className="mt-4 max-w-[52ch] text-lg text-muted">{t.blurb} Free, no sign-up, no watermark.</p>
+      <div className="mt-10 border-t border-ink pt-8"><PublicGenerator fixedType={t.type} /></div>
       <div className="mt-14 grid gap-10 md:grid-cols-2">
-        <section><h2 className="text-2xl font-extrabold">How to make one</h2>
-          <ol className="mt-4 space-y-4">{g.steps.map(([h, p], i) => <li key={h} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-extrabold text-accent">{i + 1}</span><span><strong>{h}</strong><br /><span className="text-muted">{p}</span></span></li>)}</ol>
+        <section><h2 className="display-sm text-2xl">How to make one</h2>
+          <ol className="mt-4 space-y-4">{g.steps.map(([h, p], i) => <li key={h} className="grid grid-cols-[2rem_1fr] border-t border-ink/15 pt-3"><span className="spec pt-0.5">{String(i + 1).padStart(2, "0")}</span><span><strong className="font-semibold">{h}</strong><br /><span className="text-muted">{p}</span></span></li>)}</ol>
         </section>
-        <section><h2 className="text-2xl font-extrabold">Where it works well</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-2">{g.where.map((w) => <li key={w} className="rounded-md bg-surface px-3 py-2 text-sm font-semibold">{w}</li>)}</ul>
+        <section><h2 className="display-sm text-2xl">Where it works well</h2>
+          <ul className="mt-4 divide-y divide-ink/15 border-t border-ink/15">{g.where.map((w) => <li key={w} className="py-3">{w}</li>)}</ul>
         </section>
       </div>
-      <section className="mt-14"><h2 className="text-2xl font-extrabold">Questions</h2><Faq items={g.faq} /></section>
-      <section className="mt-14"><h2 className="text-xl font-extrabold">Other generators</h2>
-        <div className="mt-4 flex flex-wrap gap-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="rounded-full border border-border px-3 py-1.5 text-sm font-semibold hover:border-accent">{o.label}</Link>)}</div>
+      <section className="mt-16"><h2 className="display-sm text-2xl">Questions</h2><Faq items={g.faq} /></section>
+      <section className="mt-16"><h2 className="display-sm text-xl">Other generators</h2>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent hover:decoration-accent">{o.label}</Link>)}</div>
       </section>
     </div>
   );

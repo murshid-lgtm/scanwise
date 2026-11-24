@@ -9,7 +9,7 @@ test("screens", async ({ page, request }) => {
   await page.waitForURL("**/dashboard/new");
   await page.getByLabel("Name").fill("Café table menu"); await page.getByLabel("Destination URL").fill("najdcoffee.com/menu");
   await page.getByRole("radio", { name: "Liquid" }).click(); await page.getByRole("radio", { name: "Round" }).click();
-  await page.getByRole("tab", { name: "Colours" }).click(); await page.getByRole("button", { name: "Violet" }).click();
+  await page.getByRole("tab", { name: "Colours" }).click(); await page.getByRole("button", { name: "Vermilion" }).click();
   await page.getByRole("tab", { name: "Frame" }).click(); await page.getByRole("radio", { name: "Label below" }).click(); await page.getByRole("button", { name: "SEE THE MENU" }).click();
   await page.screenshot({ path: out + "S06-new.png", fullPage: true });
   await page.getByRole("button", { name: "Create QR code" }).click(); await page.waitForURL(/created=1/);

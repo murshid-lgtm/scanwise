@@ -25,7 +25,7 @@ export type Design = {
 };
 
 export const DEFAULT_DESIGN: Design = {
-  fg: "#16131f", bg: "#ffffff", pattern: "square", corner: "square", frame: "none",
+  fg: "#151310", bg: "#ffffff", pattern: "square", corner: "square", frame: "none",
   frameText: "SCAN ME", gradientAngle: 45, logoSize: 0.2,
 };
 

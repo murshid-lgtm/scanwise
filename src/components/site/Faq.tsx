@@ -15,13 +15,13 @@ export const FAQ: [string, string][] = [
 
 export function Faq({ items = FAQ }: { items?: [string, string][] }) {
   return (
-    <div className="mt-6 divide-y divide-border rounded-lg border border-border">
+    <div className="mt-8 border-t border-ink">
       {items.map(([q, a]) => (
-        <details key={q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
-            {q}<span className="text-xl text-muted transition group-open:rotate-45" aria-hidden>+</span>
+        <details key={q} className="group border-b border-ink/15 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 py-4 font-semibold hover:text-accent">
+            {q}<span className="font-mono text-muted group-open:hidden" aria-hidden>+</span><span className="hidden font-mono text-muted group-open:inline" aria-hidden>−</span>
           </summary>
-          <p className="mt-3 text-muted">{a}</p>
+          <p className="max-w-[68ch] pb-5 text-muted">{a}</p>
         </details>
       ))}
     </div>

@@ -8,7 +8,7 @@ export default async function NewCode() {
   const base = process.env.NEXT_PUBLIC_SHORT_HOST ? `https://${process.env.NEXT_PUBLIC_SHORT_HOST}/` : `${appUrl()}/r/`;
   return (
     <div>
-      <h1 className="mb-5 text-2xl font-extrabold">New QR code</h1>
+      <h1 className="mb-5 display-sm text-2xl">New QR code</h1>
       <Studio shortBase={base} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name} />
     </div>
   );

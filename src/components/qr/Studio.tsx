@@ -73,17 +73,17 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
       <div className="space-y-5">
         {locked && (
           <div className="rounded-md border border-warning/40 bg-[#fff8e6] p-4 text-sm" role="status">
-            <strong>Read-only on the {planName} plan.</strong> This code keeps working and counting scans, but you can&apos;t change it until you <Link href="/dashboard/billing" className="font-bold text-accent">upgrade</Link> or delete a newer editable code.
+            <strong>Read-only on the {planName} plan.</strong> This code keeps working and counting scans, but you can&apos;t change it until you <Link href="/dashboard/billing" className="font-semibold text-accent">upgrade</Link> or delete a newer editable code.
           </div>
         )}
 
         {!editing && (
           <section className="card p-5">
-            <h2 className="mb-3 text-base font-extrabold">1. What should it open?</h2>
+            <h2 className="mb-3 text-base font-semibold">1. What should it open?</h2>
             <div role="radiogroup" aria-label="QR type" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {QR_TYPES.map((t) => (
                 <button key={t} type="button" role="radio" aria-checked={t === type} onClick={() => { setType(t); setError(""); }}
-                  className={`flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-xs font-bold ${t === type ? "border-accent bg-accent-soft text-accent ring-2 ring-accent" : "border-border hover:border-border-input"}`}>
+                  className={`flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-xs font-semibold ${t === type ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
                   <TypeIcon type={t} className="size-6" />{TYPES[t].label}
                 </button>
               ))}
@@ -92,7 +92,7 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
         )}
 
         <section className="card p-5">
-          <h2 className="mb-4 text-base font-extrabold">{editing ? "Content" : "2. Details"}</h2>
+          <h2 className="mb-4 text-base font-semibold">{editing ? "Content" : "2. Details"}</h2>
           <div className="mb-4">
             <label htmlFor="code-name" className="label">Name <span className="font-normal text-muted">(only you see this)</span></label>
             <input id="code-name" className="input" maxLength={80} placeholder={`e.g. Table menu – ${TYPES[type].label}`} value={name} onChange={(e) => setName(e.target.value)} />
@@ -101,12 +101,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
             <fieldset className="mb-5">
               <legend className="label">Kind of code</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${dynamic ? "border-accent bg-accent-soft" : "border-border"} ${!canDynamic || dynamicLeft <= 0 ? "cursor-not-allowed opacity-60" : ""}`}>
+                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${dynamic ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"} ${!canDynamic || dynamicLeft <= 0 ? "cursor-not-allowed opacity-60" : ""}`}>
                   <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={dynamic} disabled={!canDynamic || dynamicLeft <= 0} onChange={() => setDynamic(true)} />
                   <span><strong className="block">Editable</strong>
-                    <span className="text-muted">{!canDynamic ? `${TYPES[type].label} codes can only be static.` : dynamicLeft > 0 ? `Change it after printing, see scans. ${dynamicLeft} left on ${planName}.` : <>None left on {planName}. <Link href="/dashboard/billing" className="font-bold text-accent">Upgrade</Link></>}</span></span>
+                    <span className="text-muted">{!canDynamic ? `${TYPES[type].label} codes can only be static.` : dynamicLeft > 0 ? `Change it after printing, see scans. ${dynamicLeft} left on ${planName}.` : <>None left on {planName}. <Link href="/dashboard/billing" className="font-semibold text-accent">Upgrade</Link></>}</span></span>
                 </label>
-                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${!dynamic ? "border-accent bg-accent-soft" : "border-border"}`}>
+                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${!dynamic ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"}`}>
                   <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={!dynamic} onChange={() => setDynamic(false)} />
                   <span><strong className="block">Static</strong><span className="text-muted">Content lives in the image. Free and unlimited, can&apos;t be changed.</span></span>
                 </label>
@@ -124,7 +124,7 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
         </section>
 
         <section className="card p-5">
-          <h2 className="mb-4 text-base font-extrabold">{editing ? "Design" : "3. Design"}</h2>
+          <h2 className="mb-4 text-base font-semibold">{editing ? "Design" : "3. Design"}</h2>
           <fieldset disabled={locked} className="disabled:opacity-60"><DesignPanel design={design} onChange={setDesign} /></fieldset>
         </section>
       </div>
@@ -134,11 +134,11 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
         {!designCheck.ok && <p className="rounded-md bg-[#fdecee] p-3 text-sm text-danger" role="alert">{designCheck.message}</p>}
         {dynamic && (
           <div className="rounded-md bg-surface p-3 text-xs">
-            <p className="font-bold">Short link</p>
+            <p className="font-semibold">Short link</p>
             {existing?.shortUrl ? (
               <div className="mt-1 flex items-center gap-2">
                 <a href={existing.shortUrl} target="_blank" rel="noreferrer" className="truncate font-mono text-accent">{existing.shortUrl.replace(/^https?:\/\//, "")}</a>
-                <button type="button" className="ml-auto shrink-0 font-bold text-accent" onClick={() => navigator.clipboard.writeText(existing.shortUrl!)}>Copy</button>
+                <button type="button" className="ml-auto shrink-0 font-semibold text-accent" onClick={() => navigator.clipboard.writeText(existing.shortUrl!)}>Copy</button>
               </div>
             ) : <p className="mt-1 text-muted">Created when you save. It never changes.</p>}
           </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signIn, providersAvailable } from "@/auth";
-import { Logo } from "@/components/icons";
+import { Wordmark } from "@/components/site/SiteChrome";
 import { BRAND } from "@/lib/brand";
 
 export const metadata = { title: "Sign in" };
@@ -13,10 +13,10 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const to = safeNext(next);
   if ((await auth())?.user) redirect(to);
   return (
-    <main className="grid min-h-dvh place-items-center bg-surface p-5">
-      <div className="card w-full max-w-sm p-8 text-center">
-        <Link href="/" className="inline-flex items-center gap-2 text-lg font-extrabold"><Logo />{BRAND.name}</Link>
-        <h1 className="mt-6 text-2xl font-extrabold">Sign in to your codes</h1>
+    <main className="grid min-h-dvh place-items-center p-5">
+      <div className="w-full max-w-sm border-t-4 border-ink bg-panel p-8 text-center shadow-paper">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="inline-block"><Wordmark /></Link>
+        <h1 className="display-sm mt-8 text-2xl">Sign in to your codes</h1>
         <p className="mt-2 text-sm text-muted">No password to remember. New here? This creates your free account.</p>
         {error && <p className="mt-4 rounded-md bg-[#fdecee] p-3 text-sm text-danger" role="alert">Sign-in didn&apos;t work. Please try again.</p>}
         <div className="mt-6 space-y-3">
@@ -30,7 +30,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           )}
           {providersAvailable.dev && (
             <form action={async (fd: FormData) => { "use server"; await signIn("dev", { email: fd.get("email"), redirectTo: to }); }} className="space-y-2 rounded-md border border-dashed border-warning/50 p-3 text-left">
-              <p className="text-xs font-bold text-warning">Development sign-in (disabled in production)</p>
+              <p className="text-xs font-semibold text-warning">Development sign-in (disabled in production)</p>
               <label htmlFor="dev-email" className="sr-only">Email</label>
               <input id="dev-email" name="email" type="email" required placeholder="you@example.com" className="input" />
               <button className="btn-primary w-full">Sign in</button>

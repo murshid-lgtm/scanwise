@@ -22,10 +22,10 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const base = `/dashboard/codes/${c.id}`;
   return (
     <div>
-      <Link href="/dashboard" className="text-sm font-bold text-muted hover:text-ink">← My codes</Link>
+      <Link href="/dashboard" className="text-sm font-semibold text-muted hover:text-ink">← My codes</Link>
       <div className="mb-4 mt-2 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">{c.name}</h1>
+          <h1 className="display-sm text-2xl">{c.name}</h1>
           <p className="text-sm text-muted">{TYPES[c.type].label} · {c.dynamic ? "Editable" : "Static"} · created {c.createdAt.toLocaleDateString("en", { dateStyle: "medium" })}{c.status === "paused" ? " · paused" : ""}</p>
         </div>
         <CodeActions id={c.id} dynamic={c.dynamic} status={c.status as "active" | "paused"} />
@@ -34,9 +34,9 @@ export default async function CodePage({ params, searchParams }: { params: Promi
       {c.status === "paused" && <p role="status" className="mb-4 rounded-md bg-[#fff3d6] p-3 text-sm text-warning">Paused: people who scan it see a “switched off” page until you switch it back on.</p>}
       {c.dynamic && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Code sections" className="flex gap-1 rounded-md bg-bg p-1 text-sm font-bold shadow-card">
-            <Link href={base} aria-current={tab === "edit" ? "page" : undefined} className={`rounded-sm px-4 py-1.5 ${tab === "edit" ? "bg-accent text-on-accent" : "text-muted"}`}>Edit & download</Link>
-            <Link href={`${base}?tab=stats`} aria-current={tab === "stats" ? "page" : undefined} className={`rounded-sm px-4 py-1.5 ${tab === "stats" ? "bg-accent text-on-accent" : "text-muted"}`}>Scans</Link>
+          <nav aria-label="Code sections" className="flex gap-1 border border-ink text-sm">
+            <Link href={base} aria-current={tab === "edit" ? "page" : undefined} className={`px-4 py-1.5 ${tab === "edit" ? "bg-ink text-bg" : "hover:bg-surface"}`}>Edit & download</Link>
+            <Link href={`${base}?tab=stats`} aria-current={tab === "stats" ? "page" : undefined} className={`px-4 py-1.5 ${tab === "stats" ? "bg-ink text-bg" : "hover:bg-surface"}`}>Scans</Link>
           </nav>
           {tab === "stats" && <RangeTabs value={range} base={`${base}?tab=stats`} />}
         </div>
