@@ -41,7 +41,7 @@ export function StyleMixer() {
 
   return (
     <div className="relative overflow-hidden rounded-stage bg-surface py-10 sm:py-14">
-      <QrField cols={70} rows={30} seed={5} shape="dot" density={0.3} className="fade-edges absolute inset-0 h-full w-full text-ink/[.06]" />
+      <QrField corner="tl" seed={5} className="w-[36%] max-w-[480px] text-ink/[.06]" />
       <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 size-[480px] -translate-y-1/2 rounded-full bg-accent/40 blur-[100px]" />
       <div className="wrap relative grid items-center gap-10 lg:grid-cols-[1fr_minmax(300px,400px)]">
       <div className="space-y-7">

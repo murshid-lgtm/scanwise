@@ -43,7 +43,7 @@ export function HomeHero() {
       <motion.div className="lime-sheen relative mx-auto max-w-[1400px] overflow-hidden rounded-stage pb-12 pt-12 sm:pt-16 lg:pb-16"
         initial={reduce ? false : { opacity: 0, scale: 0.97, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }}>
         {/* soft texture so the lime isn't a flat sheet */}
-        <QrField cols={70} rows={32} seed={11} className="fade-edges absolute inset-0 h-full w-full text-ink/[.07]" />
+        <QrField corner="tr" seed={11} className="w-[46%] max-w-[600px] text-ink/[.07]" />
         <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[560px] rounded-full bg-white/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-32 size-[460px] rounded-full bg-[#9fcc00]/40 blur-3xl" />
 

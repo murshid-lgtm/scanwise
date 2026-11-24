@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { FloatingHeader } from "@/components/motion/FloatingHeader";
 import { QrField } from "@/components/site/QrField";
 import { BackToTop } from "@/components/site/BackToTop";
+import { DotWordmark } from "@/components/site/DotWordmark";
 import { renderSvg } from "@/lib/qr/render";
 import { siteLink } from "@/lib/site";
 
@@ -50,14 +51,13 @@ export function SiteFooter() {
   const link = "transition-colors hover:text-accent";
   return (
     <footer className="ink-sheen relative mx-3 mb-3 mt-24 overflow-hidden rounded-stage text-white sm:mx-4">
-      <QrField cols={80} rows={40} seed={29} density={0.3} className="fade-edges absolute inset-0 h-full w-full text-white/[.045]" />
       <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 size-[520px] rounded-full bg-accent/20 blur-[120px]" />
 
       <div className="wrap relative pt-16 sm:pt-20">
         <div className="grid gap-10 border-b border-white/10 pb-14 lg:grid-cols-[1.2fr_1fr] lg:items-end">
           <div>
-            <span className="flex items-center gap-3"><Logo className="size-11" /><span className="display text-[clamp(40px,5vw,64px)]">{BRAND.name}</span></span>
-            <p className="mt-5 max-w-[36ch] text-lg text-white/60">{BRAND.tagline} Made for menus, flyers, packaging and cards.</p>
+            <span className="flex items-center gap-2.5"><Logo className="size-9" /><span className="display-sm text-3xl">{BRAND.name}</span></span>
+            <p className="display mt-6 max-w-[18ch] text-[clamp(30px,3.6vw,46px)] text-white">Every printed code, still yours to change.</p>
           </div>
           <div className="flex items-center gap-5 lg:justify-end">
             <div className="w-28 shrink-0 rotate-[-4deg] rounded-2xl bg-white p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.7)] transition-transform duration-500 hover:rotate-0 [&>svg]:block [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} />
@@ -65,8 +65,8 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.2fr]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-[2fr_1fr_1fr_1.2fr]">
+          <div className="col-span-2 lg:col-span-1">
             <p className="mb-4 font-semibold">Generators</p>
             <ul className={`${col} grid grid-cols-2 gap-x-6 space-y-0 [&>li]:mb-2.5`}>
               {Object.values(TYPES).map((t) => <li key={t.type}><Link href={`/qr/${t.slug}`} className={link}>{t.label}</Link></li>)}
@@ -89,12 +89,16 @@ export function SiteFooter() {
               <li><Link href="/legal/report" className={link}>Report a code</Link></li>
             </ul>
           </div>
-          <div>
+          <div className="col-span-2 lg:col-span-1">
             <p className="mb-4 font-semibold">Start free</p>
             <p className="text-[15px] text-white/60">Three editable codes and unlimited static ones, no card.</p>
             <Link href="/login?next=/dashboard/new" className="btn-primary btn-sm mt-5">Make a code</Link>
           </div>
         </div>
+      </div>
+
+      <div className="wrap relative pb-2">
+        <DotWordmark text={BRAND.name} />
       </div>
 
       <div className="relative border-t border-white/10">

@@ -68,7 +68,7 @@ export function PinnedDemo() {
     <section ref={ref} id="how" aria-label="How an editable code works over one year" className="relative px-3 sm:px-4" style={{ height: `${STEPS.length * 85 + 60}vh` }}>
       <div className="sticky top-0 flex h-dvh flex-col py-3 sm:py-4">
         <div className="ink-sheen relative mx-auto flex w-full max-w-[1400px] flex-1 overflow-hidden rounded-stage text-white">
-          <QrField cols={72} rows={36} seed={23} density={0.32} className="fade-edges absolute inset-0 h-full w-full text-white/[.05]" />
+          <QrField corner="bl" seed={23} className="w-[40%] max-w-[560px] text-white/[.06]" />
           <motion.div aria-hidden className="pointer-events-none absolute top-1/2 size-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/25 blur-[120px]" style={{ left: reduce ? "60%" : glowX }} />
 
           <div className="relative mx-auto grid w-full max-w-6xl content-center gap-8 px-5 pb-8 pt-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14 lg:pt-16">

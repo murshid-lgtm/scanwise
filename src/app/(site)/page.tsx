@@ -25,7 +25,7 @@ export default function Home() {
         </Reveal>
         <div className="mt-12 grid gap-4 md:grid-cols-2">
           <Reveal className="card-soft relative overflow-hidden rounded-xl border border-border p-8 sm:p-10">
-            <QrField cols={40} rows={12} seed={9} eyes={false} shape="dot" density={0.35} className="fade-bottom absolute inset-x-0 top-0 h-40 w-full text-ink/[.07]" />
+            <QrField corner="tr" cols={16} rows={10} seed={9} className="w-1/2 text-ink/[.06]" />
             <h3 className="display-sm relative text-3xl">Static</h3>
             <p className="relative mt-2 text-muted">For things that never change, like your Wi-Fi password or a product manual.</p>
             <ul className="relative mt-8 space-y-3">{STATIC_POINTS.map((p) => <li key={p} className="flex gap-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-ink/30" />{p}</li>)}</ul>
@@ -61,7 +61,7 @@ export default function Home() {
       </section>
 
       <section className="relative mt-28 py-24">
-        <QrField cols={80} rows={36} seed={41} shape="dot" density={0.28} className="fade-edges absolute inset-0 h-full w-full text-ink/[.05]" />
+        <QrField corner="bl" seed={41} className="w-[32%] max-w-[460px] text-ink/[.05]" />
         <div className="wrap relative grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
         <Reveal>
           <h2 className="display text-[clamp(40px,5.5vw,72px)]">Know which poster is working.</h2>
@@ -82,7 +82,8 @@ export default function Home() {
 
       <section className="px-3 pt-28 sm:px-4">
         <Reveal className="lime-sheen relative mx-auto max-w-[1400px] overflow-hidden rounded-stage px-6 py-20 text-center sm:px-12 sm:py-28">
-          <QrField cols={70} rows={30} seed={17} className="fade-edges absolute inset-0 h-full w-full text-ink/[.08]" />
+          <QrField corner="tl" seed={17} className="w-[34%] max-w-[440px] text-ink/[.07]" />
+          <QrField corner="br" seed={19} className="w-[30%] max-w-[400px] text-ink/[.07]" />
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-[420px] rounded-full bg-white/40 blur-3xl" />
           <h2 className="display relative mx-auto max-w-[16ch] text-[clamp(44px,7vw,96px)]">Your next print run, sorted.</h2>
           <p className="relative mx-auto mt-6 max-w-[44ch] text-lg text-ink/75">Start with {PLANS.free.dynamic} editable codes and as many static ones as you like. Upgrade only if you need more.</p>
