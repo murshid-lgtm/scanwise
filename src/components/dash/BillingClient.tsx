@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlanCards } from "@/components/site/PlanCards";
 import type { PlanId } from "@/lib/plans";
+import { Icon } from "./icons";
 
 export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { current: PlanId; enabled: boolean; devSwitch: boolean; hasCustomer: boolean }) {
   const router = useRouter();
@@ -19,20 +20,26 @@ export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { cu
     <div className="space-y-6">
       {err && <p className="rounded-md bg-[#fdecee] p-3 text-sm text-danger" role="alert">{err}</p>}
       {!enabled && (
-        <div className="rounded-md border border-dashed border-warning/50 bg-bg p-4 text-sm">
-          <p className="font-semibold text-warning">Payments aren&apos;t connected yet</p>
-          <p className="mt-1 text-muted">Add your Stripe keys and price IDs to turn on checkout. {devSwitch && "Meanwhile, the dev switcher below changes your plan directly so you can test limits."}</p>
-          {devSwitch && (
-            <div className="mt-3 flex flex-wrap gap-2">{(["free", "pro", "business", "agency"] as PlanId[]).map((p) => (
-              <button key={p} type="button" className={p === current ? "btn-primary btn-sm" : "btn-secondary btn-sm"} disabled={!!busy} onClick={() => go("/api/billing/dev", { plan: p }, p)}>Dev: {p}</button>
-            ))}</div>
-          )}
+        <div className="flex items-start gap-4 rounded-xl bg-white p-5 ring-1 ring-border">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft"><Icon name="card" /></span>
+          <div>
+            <p className="font-semibold">Paid plans are opening soon</p>
+            <p className="mt-1 text-sm text-muted">Everything on the Free plan works today. When paid plans open you&apos;ll be able to upgrade here in a couple of clicks.</p>
+            {devSwitch && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-border pt-4">
+                <span className="text-xs font-semibold text-warning">Developer only:</span>
+                {(["free", "pro", "business", "agency"] as PlanId[]).map((p) => (
+                  <button key={p} type="button" className={p === current ? "btn-dark btn-sm" : "btn-secondary btn-sm"} disabled={!!busy} onClick={() => go("/api/billing/dev", { plan: p }, p)}>Dev: {p}</button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
       {enabled && hasCustomer && (
         <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => go("/api/billing/portal", {}, "portal")}>{busy === "portal" ? "Opening…" : "Manage billing, invoices or cancel"}</button>
       )}
-      <PlanCards current={current} busy={busy} onPick={enabled ? (plan, interval) => go("/api/billing/checkout", { plan, interval }, plan) : undefined} />
+      <PlanCards current={current} busy={busy} onPick={enabled ? (plan, interval) => go("/api/billing/checkout", { plan, interval }, plan) : undefined} soon={!enabled} />
     </div>
   );
 }

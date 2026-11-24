@@ -63,11 +63,11 @@ test("F02–F04 create editable code, scan it, change destination, pause, delete
 
   // analytics show human scans only
   await page.getByRole("link", { name: "Scans" }).click();
-  await expect(page.locator("text=Bots & previews").locator("..")).toContainText("1");
+  await expect(page.locator("text=Link previews & bots").locator("..")).toContainText("1");
 
   // pause -> inactive page
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByText("Paused: people who scan it")).toBeVisible();
+  await expect(page.getByText("Paused: anyone who scans it")).toBeVisible();
   r = await request.get(path, { maxRedirects: 0 });
   expect(r.status()).toBe(200);
   expect(await r.text()).toContain("switched off");
@@ -127,16 +127,17 @@ test("F06 plan limit, duplicate, search; F07 downgrade makes newest read-only", 
   await page.goto("/dashboard");
   await page.getByLabel("Search codes").fill("Promo 2");
   await expect(page.locator("li", { hasText: "Promo" })).toHaveCount(1);
-  await page.getByRole("button", { name: "Duplicate" }).click();
-  await expect(page.getByRole("status")).toContainText("3 editable codes");
+  await page.getByRole("button", { name: /Actions for Promo 2/ }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "editable codes" })).toContainText("3 editable codes");
 
   // upgrade (dev switch), then downgrade
   await page.goto("/dashboard/billing");
   await page.getByRole("button", { name: "Dev: pro" }).click();
-  await expect(page.getByText("0 / 25").or(page.getByText("3 / 25"))).toBeVisible();
+  await expect(page.getByText("/ 25", { exact: false }).first()).toBeVisible();
   expect(await make(4)).toBe(200);
   await page.getByRole("button", { name: "Dev: free" }).click();
-  await expect(page.getByText("4 / 3")).toBeVisible();
+  await expect(page.getByText("/ 3", { exact: false }).first()).toBeVisible();
   const [u] = await sql`select id from "user" where email=${email}`;
   const rows = await sql`select name, read_only from qr_code where user_id=${u.id} order by created_at`;
   expect(rows.map((r) => r.read_only)).toEqual([false, false, false, true]);

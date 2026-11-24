@@ -1,15 +1,19 @@
 import { Studio } from "@/components/qr/Studio";
+import { PageHeader } from "@/components/dash/PageHeader";
 import { requireUser, usage, planOf, appUrl } from "@/lib/codes";
+import { QR_TYPES, type QrType } from "@/lib/qr/types";
 
-export default async function NewCode() {
+export default async function NewCode({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const u = await requireUser();
   const used = await usage(u.id);
   const plan = planOf(u);
+  const t = (await searchParams).type;
+  const initialType = QR_TYPES.includes(t as QrType) ? (t as QrType) : undefined;
   const base = process.env.NEXT_PUBLIC_SHORT_HOST ? `https://${process.env.NEXT_PUBLIC_SHORT_HOST}/` : `${appUrl()}/r/`;
   return (
     <div>
-      <h1 className="mb-5 display-sm text-2xl">New QR code</h1>
-      <Studio shortBase={base} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name} />
+      <PageHeader title="New QR code" subtitle="Choose what it opens, fill in the details, then make it look like your brand." />
+      <Studio shortBase={base} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name} initialType={initialType} />
     </div>
   );
 }

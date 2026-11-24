@@ -32,7 +32,7 @@ function Tiles<T extends string>({ items, labels, value, onPick, preview, name }
     <div role="radiogroup" aria-label={name} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {items.map((it) => (
         <button key={it} type="button" role="radio" aria-checked={value === it} onClick={() => onPick(it)}
-          className={`rounded-md border p-1.5 text-center text-[11px] font-semibold transition ${value === it ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
+          className={`rounded-lg border p-1.5 text-center text-[11px] font-semibold transition ${value === it ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
           <span className="block aspect-square [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: preview(it) }} />
           <span className="mt-1 block">{labels[it]}</span>
         </button>
@@ -96,7 +96,7 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
           <div role="radiogroup" aria-label="Frame" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FRAMES.map((f) => (
               <button key={f} type="button" role="radio" aria-checked={design.frame === f} onClick={() => set({ frame: f })}
-                className={`rounded-md border p-2 text-center text-xs font-semibold ${design.frame === f ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
+                className={`rounded-lg border p-2 text-center text-xs font-semibold ${design.frame === f ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
                 <span className="mx-auto block w-16 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: renderSvg(SAMPLE, { ...design, logo: undefined, frame: f, frameText: "SCAN" }, { size: 64 }).svg }} />
                 <span className="mt-1 block">{FRAME_LABELS[f]}</span>
               </button>

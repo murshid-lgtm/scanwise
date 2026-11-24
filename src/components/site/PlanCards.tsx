@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { PLANS, type PlanId } from "@/lib/plans";
 
-export function PlanCards({ current, onPick, busy }: { current?: PlanId; onPick?: (p: PlanId, i: "monthly" | "yearly") => void; busy?: string | null }) {
+export function PlanCards({ current, onPick, busy, soon }: { current?: PlanId; onPick?: (p: PlanId, i: "monthly" | "yearly") => void; busy?: string | null; soon?: boolean }) {
   const [yearly, setYearly] = useState(true);
   return (
     <div>
@@ -36,7 +36,11 @@ export function PlanCards({ current, onPick, busy }: { current?: PlanId; onPick?
               <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
                 {p.features.map((f) => <li key={f} className="flex gap-2.5"><span aria-hidden className={`mt-[7px] size-2 shrink-0 rounded-full ${featured ? "bg-accent" : "bg-ink/30"}`} />{f}</li>)}
               </ul>
-              {onPick ? (
+              {current === id && !onPick ? (
+                <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-semibold ${featured ? "bg-white/10" : "bg-surface"}`}>Your current plan</span>
+              ) : soon ? (
+                <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-medium ${featured ? "bg-white/10 text-white/70" : "bg-surface text-muted"}`}>{id === "free" ? "Included" : "Opening soon"}</span>
+              ) : onPick ? (
                 current === id ? <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-semibold ${featured ? "bg-white/10" : "bg-surface"}`}>Your current plan</span>
                   : id === "free" ? <span className="mt-8 h-11" />
                   : <button type="button" className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`} disabled={!!busy} onClick={() => onPick(id, yearly ? "yearly" : "monthly")}>{busy === id ? "Opening…" : `Choose ${p.name}`}</button>

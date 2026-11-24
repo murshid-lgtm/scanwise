@@ -16,16 +16,17 @@ export type StudioCode = {
 };
 
 type Props = {
+  initialType?: QrType;
   existing?: StudioCode;
   shortBase: string; // e.g. https://app/r/
   dynamicLeft: number;
   planName: string;
 };
 
-export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
+export function Studio({ existing, shortBase, dynamicLeft, planName, initialType }: Props) {
   const router = useRouter();
   const editing = !!existing;
-  const [type, setType] = useState<QrType>(existing?.type ?? "url");
+  const [type, setType] = useState<QrType>(existing?.type ?? initialType ?? "url");
   const [dataByType, setDataByType] = useState<Record<string, QrData>>(existing ? { [existing.type]: existing.data } : {});
   const [name, setName] = useState(existing?.name ?? "");
   const [dynamicPref, setDynamic] = useState(existing?.dynamic ?? dynamicLeft > 0);
@@ -78,12 +79,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
         )}
 
         {!editing && (
-          <section className="card p-5">
-            <h2 className="mb-3 text-base font-semibold">1. What should it open?</h2>
+          <section className="rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
+            <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold"><span className="grid size-7 place-items-center rounded-full bg-ink text-sm text-white">1</span>What should it open?</h2>
             <div role="radiogroup" aria-label="QR type" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {QR_TYPES.map((t) => (
                 <button key={t} type="button" role="radio" aria-checked={t === type} onClick={() => { setType(t); setError(""); }}
-                  className={`flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-xs font-semibold ${t === type ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border hover:border-border-input"}`}>
+                  className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3.5 text-xs font-semibold transition-colors ${t === type ? "border-ink bg-accent" : "border-border hover:border-border-input"}`}>
                   <TypeIcon type={t} className="size-6" />{TYPES[t].label}
                 </button>
               ))}
@@ -91,8 +92,8 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
           </section>
         )}
 
-        <section className="card p-5">
-          <h2 className="mb-4 text-base font-semibold">{editing ? "Content" : "2. Details"}</h2>
+        <section className="rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
+          <h2 className="mb-5 flex items-center gap-3 text-lg font-semibold">{!editing && <span className="grid size-7 place-items-center rounded-full bg-ink text-sm text-white">2</span>}{editing ? "Content" : "Details"}</h2>
           <div className="mb-4">
             <label htmlFor="code-name" className="label">Name <span className="font-normal text-muted">(only you see this)</span></label>
             <input id="code-name" className="input" maxLength={80} placeholder={`e.g. Table menu – ${TYPES[type].label}`} value={name} onChange={(e) => setName(e.target.value)} />
@@ -101,12 +102,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
             <fieldset className="mb-5">
               <legend className="label">Kind of code</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${dynamic ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"} ${!canDynamic || dynamicLeft <= 0 ? "cursor-not-allowed opacity-60" : ""}`}>
+                <label className={`flex cursor-pointer gap-3 rounded-lg border p-4 text-sm ${dynamic ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"} ${!canDynamic || dynamicLeft <= 0 ? "cursor-not-allowed opacity-60" : ""}`}>
                   <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={dynamic} disabled={!canDynamic || dynamicLeft <= 0} onChange={() => setDynamic(true)} />
                   <span><strong className="block">Editable</strong>
                     <span className="text-muted">{!canDynamic ? `${TYPES[type].label} codes can only be static.` : dynamicLeft > 0 ? `Change it after printing, see scans. ${dynamicLeft} left on ${planName}.` : <>None left on {planName}. <Link href="/dashboard/billing" className="font-semibold text-accent-ink">Upgrade</Link></>}</span></span>
                 </label>
-                <label className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${!dynamic ? "border-ink bg-panel shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"}`}>
+                <label className={`flex cursor-pointer gap-3 rounded-lg border p-4 text-sm ${!dynamic ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"}`}>
                   <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={!dynamic} onChange={() => setDynamic(false)} />
                   <span><strong className="block">Static</strong><span className="text-muted">Content lives in the image. Free and unlimited, can&apos;t be changed.</span></span>
                 </label>
@@ -123,13 +124,13 @@ export function Studio({ existing, shortBase, dynamicLeft, planName }: Props) {
           )}
         </section>
 
-        <section className="card p-5">
-          <h2 className="mb-4 text-base font-semibold">{editing ? "Design" : "3. Design"}</h2>
+        <section className="rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
+          <h2 className="mb-5 flex items-center gap-3 text-lg font-semibold">{!editing && <span className="grid size-7 place-items-center rounded-full bg-ink text-sm text-white">3</span>}Design</h2>
           <fieldset disabled={locked} className="disabled:opacity-60"><DesignPanel design={design} onChange={setDesign} /></fieldset>
         </section>
       </div>
 
-      <aside className="card space-y-4 p-5 lg:sticky lg:top-6">
+      <aside className={`space-y-4 rounded-xl bg-white p-5 ring-1 ring-border lg:sticky lg:top-6 ${editing ? "order-first lg:order-none" : ""}`}>
         <QrPreview text={previewText} design={design} empty={touched ? contentErr ?? undefined : "Fill in the details to see your code"} />
         {!designCheck.ok && <p className="rounded-md bg-[#fdecee] p-3 text-sm text-danger" role="alert">{designCheck.message}</p>}
         {dynamic && (

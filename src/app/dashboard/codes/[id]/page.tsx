@@ -6,7 +6,10 @@ import { Studio } from "@/components/qr/Studio";
 import { StatsView } from "@/components/dash/Charts";
 import { CodeActions } from "@/components/dash/CodeActions";
 import { RangeTabs } from "@/components/dash/RangeTabs";
-import { TYPES, type QrData } from "@/lib/qr/types";
+import { CopyChip } from "@/components/dash/CopyChip";
+import { CodeThumb } from "@/components/dash/CodeThumb";
+import { Icon } from "@/components/dash/icons";
+import { TYPES, staticPayload, summary, type QrData } from "@/lib/qr/types";
 import type { Design } from "@/lib/qr/render";
 
 export default async function CodePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; range?: string; created?: string }> }) {
@@ -20,23 +23,36 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const plan = planOf(u);
   const used = await usage(u.id);
   const base = `/dashboard/codes/${c.id}`;
+  const data = c.data as QrData;
+  const link = c.slug ? shortUrl(c.slug) : null;
+  const status = c.status as "active" | "paused";
+
   return (
     <div>
-      <Link href="/dashboard" className="text-sm font-semibold text-muted hover:text-ink">← My codes</Link>
-      <div className="mb-4 mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="display-sm text-2xl">{c.name}</h1>
-          <p className="text-sm text-muted">{TYPES[c.type].label} · {c.dynamic ? "Editable" : "Static"} · created {c.createdAt.toLocaleDateString("en", { dateStyle: "medium" })}{c.status === "paused" ? " · paused" : ""}</p>
+      <Link href="/dashboard" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"><Icon name="arrow" className="size-4 rotate-180" />All codes</Link>
+
+      <div className="relative mb-5 flex flex-wrap items-center gap-5 overflow-hidden rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
+        <div className="w-24 shrink-0 rounded-lg bg-white p-2 shadow-paper ring-1 ring-border sm:w-28"><CodeThumb text={link ?? staticPayload(c.type, data)} design={c.design as Design} dim={status === "paused"} /></div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="display truncate text-3xl sm:text-4xl">{c.name}</h1>
+            <span className={`chip ${c.dynamic ? "bg-ink text-white" : "bg-surface text-muted"}`}>{c.dynamic ? "Editable" : "Static"}</span>
+            {status === "paused" ? <span className="chip bg-[#fff1cc] text-warning">Paused</span> : c.dynamic && <span className="chip bg-accent-soft text-accent-ink">● Live</span>}
+          </div>
+          <p className="mt-1 break-all text-sm text-muted">{TYPES[c.type].label} · opens {summary(c.type, data)} · made {c.createdAt.toLocaleDateString("en", { dateStyle: "medium" })}</p>
+          {link && <div className="mt-3"><CopyChip value={link} /></div>}
         </div>
-        <CodeActions id={c.id} dynamic={c.dynamic} status={c.status as "active" | "paused"} />
+        <CodeActions id={c.id} dynamic={c.dynamic} status={status} name={c.name} />
       </div>
-      {sp.created && <p role="status" className="mb-4 rounded-md bg-[#e8f6ee] p-3 text-sm text-success">Your code is ready. Download it below{c.dynamic ? " — you can change where it goes any time." : "."}</p>}
-      {c.status === "paused" && <p role="status" className="mb-4 rounded-md bg-[#fff3d6] p-3 text-sm text-warning">Paused: people who scan it see a “switched off” page until you switch it back on.</p>}
+
+      {sp.created && <p role="status" className="mb-4 flex items-center gap-3 rounded-lg bg-accent-soft p-4 text-sm"><span className="grid size-7 place-items-center rounded-full bg-accent"><Icon name="check" className="size-4" /></span>Your code is ready. Download it on the right{c.dynamic ? ", and change where it goes any time." : "."}</p>}
+      {status === "paused" && <p role="status" className="mb-4 rounded-lg bg-[#fff6dd] p-4 text-sm text-warning">Paused: anyone who scans it sees a “switched off” page until you switch it back on.</p>}
+
       {c.dynamic && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Code sections" className="flex gap-1 border border-ink text-sm">
-            <Link href={base} aria-current={tab === "edit" ? "page" : undefined} className={`px-4 py-1.5 ${tab === "edit" ? "bg-ink text-bg" : "hover:bg-surface"}`}>Edit & download</Link>
-            <Link href={`${base}?tab=stats`} aria-current={tab === "stats" ? "page" : undefined} className={`px-4 py-1.5 ${tab === "stats" ? "bg-ink text-bg" : "hover:bg-surface"}`}>Scans</Link>
+          <nav aria-label="Code sections" className="flex rounded-full bg-white p-1 text-sm ring-1 ring-border">
+            <Link href={base} aria-current={tab === "edit" ? "page" : undefined} className={`flex items-center gap-2 rounded-full px-4 py-2 font-medium transition-colors ${tab === "edit" ? "bg-ink text-white" : "text-muted hover:text-ink"}`}><Icon name="edit" className="size-4" />Edit & download</Link>
+            <Link href={`${base}?tab=stats`} aria-current={tab === "stats" ? "page" : undefined} className={`flex items-center gap-2 rounded-full px-4 py-2 font-medium transition-colors ${tab === "stats" ? "bg-ink text-white" : "text-muted hover:text-ink"}`}><Icon name="chart" className="size-4" />Scans</Link>
           </nav>
           {tab === "stats" && <RangeTabs value={range} base={`${base}?tab=stats`} />}
         </div>
@@ -45,7 +61,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
         <Studio
           key={c.updatedAt.toISOString()}
           shortBase={`${appUrl()}/r/`} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name}
-          existing={{ id: c.id, name: c.name, type: c.type, dynamic: c.dynamic, data: c.data as QrData, design: c.design as Design, shortUrl: c.slug ? shortUrl(c.slug) : null, readOnly: c.readOnly, status: c.status as "active" | "paused" }}
+          existing={{ id: c.id, name: c.name, type: c.type, dynamic: c.dynamic, data, design: c.design as Design, shortUrl: link, readOnly: c.readOnly, status }}
         />
       )}
     </div>

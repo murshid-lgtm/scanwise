@@ -1,17 +1,62 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Icon, type IconName } from "./icons";
 
-const LINKS = [["/dashboard", "My codes"], ["/dashboard/new", "New code"], ["/dashboard/analytics", "Analytics"], ["/dashboard/billing", "Plan & billing"], ["/dashboard/settings", "Settings"]] as const;
+const LINKS: [string, string, IconName][] = [
+  ["/dashboard", "My codes", "codes"],
+  ["/dashboard/analytics", "Analytics", "chart"],
+  ["/dashboard/billing", "Plan & billing", "card"],
+  ["/dashboard/settings", "Settings", "gear"],
+];
+
+export function useActive() {
+  const p = usePathname();
+  return (href: string) => (href === "/dashboard" ? p === href || p.startsWith("/dashboard/codes") : p.startsWith(href));
+}
 
 export function DashNav() {
-  const p = usePathname();
+  const active = useActive();
   return (
-    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto md:flex-col">
-      {LINKS.map(([href, l]) => {
-        const on = href === "/dashboard" ? p === href || p.startsWith("/dashboard/codes") : p.startsWith(href);
-        return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`whitespace-nowrap rounded-full px-4 py-2 text-[15px] transition-colors ${on ? "bg-ink font-semibold text-white" : "text-muted hover:bg-surface hover:text-ink"}`}>{l}</Link>;
+    <nav aria-label="Dashboard" className="space-y-1">
+      {LINKS.map(([href, l, icon]) => {
+        const on = active(href);
+        return (
+          <Link key={href} href={href} aria-current={on ? "page" : undefined}
+            className={`relative flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] transition-colors ${on ? "font-semibold text-white" : "text-muted hover:bg-surface hover:text-ink"}`}>
+            {on && <motion.span layoutId="dash-nav" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+            <Icon name={icon} className="relative size-[18px]" />
+            <span className="relative">{l}</span>
+          </Link>
+        );
       })}
     </nav>
+  );
+}
+
+/** Phone navigation: a menu button that opens the same links as a sheet. */
+export function MobileNav({ footer }: { footer: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const p = usePathname();
+  useEffect(() => setOpen(false), [p]);
+  return (
+    <>
+      <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-full bg-surface lg:hidden"><Icon name="menu" /></button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div key="bg" className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+            <motion.div key="sheet" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-x-3 top-3 z-50 rounded-xl bg-white p-4 shadow-pop lg:hidden"
+              initial={{ opacity: 0, y: -16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }} transition={{ duration: 0.25 }}>
+              <div className="mb-3 flex justify-end"><button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full bg-surface"><Icon name="close" /></button></div>
+              <DashNav />
+              <div className="mt-4 border-t border-border pt-4">{footer}</div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

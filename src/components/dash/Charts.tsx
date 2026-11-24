@@ -1,43 +1,61 @@
+"use client";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import type { Stats } from "@/lib/analytics";
 
 const COUNTRY = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "🌐");
+const fmt = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en", { month: "short", day: "numeric" });
 
-export function LineChart({ days }: { days: Stats["days"] }) {
-  const W = 640, H = 180, P = 28;
+export function BarChart({ days }: { days: Stats["days"] }) {
+  const reduce = useReducedMotion();
+  const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...days.map((d) => d.n));
-  const x = (i: number) => P + (i * (W - P * 2)) / Math.max(1, days.length - 1);
-  const y = (n: number) => H - P - (n / max) * (H - P * 2);
-  const pts = days.map((d, i) => `${x(i).toFixed(1)},${y(d.n).toFixed(1)}`).join(" ");
-  const ticks = [0, Math.ceil(max / 2), max];
+  const top = Math.max(4, Math.ceil(max / 4) * 4);
   const labelEvery = Math.ceil(days.length / 6);
-  const fmt = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en", { month: "short", day: "numeric" });
+  const h = hover ?? days.length - 1;
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Scans per day, peak ${max}`}>
-        {ticks.map((t) => (<g key={t}><line x1={P} x2={W - P} y1={y(t)} y2={y(t)} stroke="var(--color-border)" /><text x={P - 6} y={y(t)} fontSize="10" textAnchor="end" dominantBaseline="middle" fill="var(--color-muted)">{t}</text></g>))}
-        <polygon points={`${x(0)},${H - P} ${pts} ${x(days.length - 1)},${H - P}`} fill="var(--color-accent)" opacity=".08" />
-        <polyline points={pts} fill="none" stroke="var(--color-accent)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {days.map((d, i) => (i % labelEvery === 0 || i === days.length - 1) && <text key={d.day} x={x(i)} y={H - 8} fontSize="10" textAnchor="middle" fill="var(--color-muted)">{fmt(d.day)}</text>)}
-        {days.length <= 31 && days.map((d, i) => <circle key={d.day} cx={x(i)} cy={y(d.n)} r="2.5" fill="var(--color-accent)"><title>{`${fmt(d.day)}: ${d.n} scans`}</title></circle>)}
-      </svg>
+      <div className="mb-4 flex items-baseline gap-2">
+        <span className="display text-3xl">{days[h].n.toLocaleString()}</span>
+        <span className="text-sm text-muted">scans on {fmt(days[h].day)}</span>
+      </div>
+      <div className="relative">
+        <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
+          {[top, top / 2, 0].map((t) => <div key={t} className="flex items-center gap-2"><span className="w-6 text-right text-[11px] text-muted">{t}</span><span className="h-px flex-1 bg-border" /></div>)}
+        </div>
+        <div className="relative ml-8 flex h-48 items-end gap-[3px] pb-6" role="img" aria-label={`Scans per day, highest ${max}`} onPointerLeave={() => setHover(null)}>
+          {days.map((d, i) => (
+            <div key={d.day} className="relative flex h-full flex-1 items-end" onPointerEnter={() => setHover(i)}>
+              <motion.div className={`w-full rounded-t-[4px] ${i === h ? "bg-ink" : d.n ? "bg-ink/25" : "bg-ink/[.06]"}`}
+                style={{ originY: 1, height: `${Math.max(2, (d.n / top) * 100)}%` }}
+                initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, delay: i * 0.012, ease: [0.22, 1, 0.36, 1] }} />
+              {(i % labelEvery === 0 || i === days.length - 1) && (i === days.length - 1 || days.length - 1 - i >= labelEvery / 2) && <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 translate-y-full whitespace-nowrap text-[11px] text-muted">{fmt(d.day)}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
     </figure>
   );
 }
 
 export function Breakdown({ title, rows, country }: { title: string; rows: { k: string; n: number }[]; country?: boolean }) {
+  const reduce = useReducedMotion();
   const total = rows.reduce((s, r) => s + r.n, 0) || 1;
   return (
-    <div className="card p-5">
-      <h3 className="mb-3 text-sm font-semibold">{title}</h3>
-      {rows.length === 0 ? <p className="text-sm text-muted">No scans yet.</p> : (
-        <ul className="space-y-2.5">
-          {rows.map((r) => {
+    <div className="rounded-xl bg-white p-5 ring-1 ring-border">
+      <h3 className="font-semibold">{title}</h3>
+      {rows.length === 0 ? <p className="mt-4 text-sm text-muted">Nothing yet.</p> : (
+        <ul className="mt-4 space-y-3.5">
+          {rows.map((r, i) => {
             const pct = Math.round((r.n / total) * 100);
-            const label = country && r.k !== "Unknown" ? (COUNTRY?.of(r.k) ?? r.k) : /^(mobile|tablet|desktop)$/.test(r.k) ? r.k[0].toUpperCase() + r.k.slice(1) : r.k;
+            const label = country ? (r.k === "Unknown" ? "Unknown" : (COUNTRY?.of(r.k) ?? r.k)) : /^(mobile|tablet|desktop)$/.test(r.k) ? { mobile: "Phone", tablet: "Tablet", desktop: "Computer" }[r.k as "mobile"] : r.k;
             return (
               <li key={r.k} className="text-sm">
-                <div className="mb-1 flex justify-between"><span className="font-semibold">{label}</span><span className="text-muted tabular-nums">{r.n} · {pct}%</span></div>
-                <div className="h-1 bg-surface"><div className="h-full bg-ink" style={{ width: `${pct}%` }} /></div>
+                <div className="mb-1.5 flex justify-between gap-3"><span className="truncate">{country && <span className="mr-2">{flag(r.k)}</span>}{label}</span><span className="shrink-0 text-muted tabular-nums">{r.n} · {pct}%</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface">
+                  <motion.div className={`h-full rounded-full ${i === 0 ? "bg-accent" : "bg-ink/70"}`} initial={reduce ? false : { width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, delay: 0.1 + i * 0.06, ease: [0.22, 1, 0.36, 1] }} />
+                </div>
               </li>
             );
           })}
@@ -50,14 +68,27 @@ export function Breakdown({ title, rows, country }: { title: string; rows: { k: 
 export function StatsView({ s }: { s: Stats }) {
   const phones = s.devices.find((d) => d.k === "mobile")?.n ?? 0;
   const busiest = s.days.reduce((a, b) => (b.n > a.n ? b : a), { day: "", n: 0 });
+  const tiles: [string, string, string?][] = [
+    ["Scans", s.total.toLocaleString(), "people, not bots"],
+    ["On phones", s.total ? `${Math.round((phones / s.total) * 100)}%` : "—"],
+    ["Busiest day", busiest.n ? `${busiest.n}` : "—", busiest.n ? fmt(busiest.day) : undefined],
+    ["Link previews & bots", s.bots.toLocaleString(), "kept out of your totals"],
+  ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[["Scans", s.total.toLocaleString()], ["On phones", s.total ? `${Math.round((phones / s.total) * 100)}%` : "—"], ["Busiest day", busiest.n ? `${busiest.n}` : "—"], ["Bots & previews", s.bots.toLocaleString()]].map(([k, v]) => (
-          <div key={k} className="card p-4"><p className="text-xs font-semibold text-muted">{k}</p><p className="mt-1 display-sm text-2xl tabular-nums">{v}</p></div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {tiles.map(([k, v, sub], i) => (
+          <div key={k} className={`rounded-xl p-5 ${i === 0 ? "lime-sheen" : "bg-white ring-1 ring-border"}`}>
+            <p className={`text-sm ${i === 0 ? "text-ink/70" : "text-muted"}`}>{k}</p>
+            <p className="display mt-1 text-4xl tabular-nums">{v}</p>
+            {sub && <p className={`mt-1 text-xs ${i === 0 ? "text-ink/60" : "text-muted"}`}>{sub}</p>}
+          </div>
         ))}
       </div>
-      <div className="card p-5"><h3 className="mb-2 text-sm font-semibold">Scans per day</h3>{s.total ? <LineChart days={s.days} /> : <p className="py-10 text-center text-sm text-muted">No scans in this period yet. Print it, stick it up, and check back.</p>}</div>
+      <div className="rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
+        <h3 className="mb-4 font-semibold">Scans per day</h3>
+        {s.total ? <BarChart days={s.days} /> : <p className="py-12 text-center text-muted">No scans in this period yet. Print it, put it up, and check back.</p>}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Breakdown title="Devices" rows={s.devices} />
         <Breakdown title="Countries" rows={s.countries} country />
