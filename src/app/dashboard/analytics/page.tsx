@@ -20,7 +20,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         {s.top.length === 0 ? <p className="text-sm text-muted">No scans yet.</p> : (
           <ol className="divide-y divide-border">{s.top.map((t, i) => (
             <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm"><span className="w-5 font-semibold text-muted">{i + 1}</span>
-              <Link href={`/dashboard/codes/${t.id}?tab=stats`} className="flex-1 truncate font-semibold hover:text-accent">{t.name}</Link>
+              <Link href={`/dashboard/codes/${t.id}?tab=stats`} className="flex-1 truncate font-semibold hover:text-accent-ink">{t.name}</Link>
               <span className="tabular-nums">{t.n.toLocaleString()} scans</span></li>))}</ol>
         )}
       </div>

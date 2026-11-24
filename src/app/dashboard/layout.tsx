@@ -32,7 +32,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
             <p className="font-semibold">{plan.name} plan</p>
             <p className="mt-1 text-muted">{used.dynamic} of {plan.dynamic} editable codes</p>
             <div className="mt-2 h-1 bg-surface"><div className={`h-full ${pct >= 100 ? "bg-danger" : "bg-accent"}`} style={{ width: `${pct}%` }} /></div>
-            {u.plan !== "agency" && <Link href="/dashboard/billing" className="mt-3 inline-block font-semibold text-accent">Upgrade</Link>}
+            {u.plan !== "agency" && <Link href="/dashboard/billing" className="mt-3 inline-block font-semibold text-accent-ink">Upgrade</Link>}
           </div>
         </aside>
         <main className="min-w-0">{children}</main>

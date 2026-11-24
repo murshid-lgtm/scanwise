@@ -31,21 +31,21 @@ export default async function TypePage({ params }: { params: Promise<{ type: str
   if (!t) notFound();
   const g = GUIDE[t.type] ?? fallback(t.label);
   return (
-    <div className="mx-auto max-w-6xl px-5 py-14">
+    <div className="mx-auto max-w-6xl px-5 pb-14 pt-32">
       <SplitHeadline text={`${t.label} QR code generator`} className="display max-w-[18ch] text-4xl md:text-5xl" />
       <p className="mt-4 max-w-[52ch] text-lg text-muted">{t.blurb} Free, no sign-up, no watermark.</p>
-      <Reveal delay={0.25} className="mt-10 border-t-4 border-ink bg-panel p-5 shadow-[0_30px_60px_-30px_rgba(21,19,16,.35)] sm:p-8"><PublicGenerator fixedType={t.type} /></Reveal>
+      <Reveal delay={0.25} className="mt-10 rounded-stage bg-accent p-3 sm:p-6"><div className="rounded-xl bg-white p-5 sm:p-8"><PublicGenerator fixedType={t.type} /></div></Reveal>
       <Reveal className="mt-20 grid gap-10 md:grid-cols-2">
         <section><h2 className="display-sm text-2xl">How to make one</h2>
-          <ol className="mt-4 space-y-4">{g.steps.map(([h, p], i) => <li key={h} className="grid grid-cols-[2rem_1fr] border-t border-ink/15 pt-3"><span className="spec pt-0.5">{String(i + 1).padStart(2, "0")}</span><span><strong className="font-semibold">{h}</strong><br /><span className="text-muted">{p}</span></span></li>)}</ol>
+          <ol className="mt-4 space-y-4">{g.steps.map(([h, p], i) => <li key={h} className="grid grid-cols-[2.5rem_1fr] items-start"><span className="grid size-8 place-items-center rounded-full bg-accent text-sm font-semibold">{i + 1}</span><span><strong className="font-semibold">{h}</strong><br /><span className="text-muted">{p}</span></span></li>)}</ol>
         </section>
         <section><h2 className="display-sm text-2xl">Where it works well</h2>
-          <ul className="mt-4 divide-y divide-ink/15 border-t border-ink/15">{g.where.map((w) => <li key={w} className="py-3">{w}</li>)}</ul>
+          <ul className="mt-4 flex flex-wrap gap-2">{g.where.map((w) => <li key={w} className="rounded-full bg-surface px-4 py-2 text-[15px]">{w}</li>)}</ul>
         </section>
       </Reveal>
-      <section className="mt-16"><h2 className="display-sm text-2xl">Questions</h2><Faq items={g.faq} /></section>
+      <section className="mt-20 max-w-3xl"><h2 className="display-sm mb-6 text-3xl">Questions</h2><Faq items={g.faq} /></section>
       <section className="mt-16"><h2 className="display-sm text-xl">Other generators</h2>
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent hover:decoration-accent">{o.label}</Link>)}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent-ink hover:decoration-accent-ink">{o.label}</Link>)}</div>
       </section>
     </div>
   );

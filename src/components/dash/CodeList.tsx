@@ -71,7 +71,7 @@ export function CodeList({ rows }: { rows: Row[] }) {
                 dangerouslySetInnerHTML={{ __html: renderSvg(r.payload, { ...r.design, frame: "none" }, { size: 56 }).svg }} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/dashboard/codes/${r.id}`} className="truncate font-semibold hover:text-accent">{r.name}</Link>
+                  <Link href={`/dashboard/codes/${r.id}`} className="truncate font-semibold hover:text-accent-ink">{r.name}</Link>
                   <span className="spec">{TYPES[r.type].label}</span>
                   <span className={`chip ${r.dynamic ? "bg-ink text-bg" : "border border-ink/30 text-muted"}`}>{r.dynamic ? "Editable" : "Static"}</span>
                   {r.status === "paused" && <span className="chip border border-warning/50 text-warning">Paused</span>}

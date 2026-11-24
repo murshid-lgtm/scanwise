@@ -23,7 +23,7 @@ test("F01 instant static code: https added, bad scheme rejected, PNG + SVG downl
   await page.getByRole("button", { name: "Download PNG" }).click();
   expect((await png).suggestedFilename()).toMatch(/\.png$/);
   const svg = page.waitForEvent("download");
-  await page.getByRole("button", { name: "SVG (print)" }).click();
+  await page.getByRole("button", { name: "SVG for print" }).click();
   expect((await svg).suggestedFilename()).toMatch(/\.svg$/);
 });
 

@@ -13,8 +13,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const to = safeNext(next);
   if ((await auth())?.user) redirect(to);
   return (
-    <main className="grid min-h-dvh place-items-center p-5">
-      <div className="w-full max-w-sm border-t-4 border-ink bg-panel p-8 text-center shadow-paper">
+    <main className="grid min-h-dvh place-items-center bg-accent p-5">
+      <div className="w-full max-w-sm rounded-xl bg-white p-8 text-center shadow-pop ring-1 ring-ink/5">
         <Link href="/" aria-label={`${BRAND.name} home`} className="inline-block"><Wordmark /></Link>
         <h1 className="display-sm mt-8 text-2xl">Sign in to your codes</h1>
         <p className="mt-2 text-sm text-muted">No password to remember. New here? This creates your free account.</p>

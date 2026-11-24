@@ -23,7 +23,7 @@ export default async function Legal({ params }: { params: Promise<{ page: string
   const p = PAGES[(await params).page];
   if (!p) notFound();
   return (
-    <div className="mx-auto max-w-2xl px-5 py-14">
+    <div className="mx-auto max-w-2xl px-5 pb-14 pt-32">
       <h1 className="display text-4xl">{p.title}</h1>
       <div className="mt-6 space-y-4 text-muted">{p.body.map((b) => <p key={b}>{b}</p>)}</div>
     </div>

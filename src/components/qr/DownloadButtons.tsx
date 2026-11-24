@@ -11,17 +11,17 @@ export function DownloadButtons({ text, design, name, disabled }: { text: string
   const off = disabled || !text;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex">
-        <button type="button" className="btn-primary rounded-r-none" disabled={off || busy}
+      <div className="flex rounded-full bg-accent">
+        <button type="button" className="btn-primary pr-3" disabled={off || busy}
           onClick={async () => { setBusy(true); try { await downloadPng(text!, design, name, size); } finally { setBusy(false); } }}>
           {busy ? "Preparing…" : "Download PNG"}
         </button>
         <label className="sr-only" htmlFor="png-size">PNG size</label>
-        <select id="png-size" className="h-10 rounded-r-md border border-l-0 border-border bg-bg px-2 text-sm font-semibold" value={size} onChange={(e) => setSize(+e.target.value)} disabled={off}>
+        <select id="png-size" className="h-11 cursor-pointer rounded-r-full border-l border-ink/15 bg-transparent pl-2 pr-3 text-sm font-semibold disabled:opacity-45" value={size} onChange={(e) => setSize(+e.target.value)} disabled={off}>
           {SIZES.map((s) => <option key={s} value={s}>{s}px</option>)}
         </select>
       </div>
-      <button type="button" className="btn-secondary" disabled={off} onClick={() => downloadSvg(text!, design, name)}>SVG (print)</button>
+      <button type="button" className="btn-secondary" disabled={off} onClick={() => downloadSvg(text!, design, name)}>SVG for print</button>
     </div>
   );
 }

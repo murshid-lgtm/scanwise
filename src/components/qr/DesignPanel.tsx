@@ -52,7 +52,7 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
       <div role="tablist" aria-label="Design options" className="mb-5 flex gap-5 border-b border-ink/15">
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`-mb-px border-b-2 pb-2 text-sm ${tab === k ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{l}</button>
+            className={`-mb-px border-b-2 pb-2 text-sm ${tab === k ? "border-ink font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{l}</button>
         ))}
       </div>
 
@@ -83,8 +83,8 @@ export function DesignPanel({ design, onChange }: { design: Design; onChange: (d
               <input id="c-ang" type="range" min={0} max={360} step={15} value={design.gradientAngle ?? 45} onChange={(e) => set({ gradientAngle: +e.target.value })} className="w-full accent-accent" /></div>
           ) : null}
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {design.fg2 ? <button type="button" className="font-semibold text-accent" onClick={() => set({ fg2: "" })}>Remove gradient</button> : null}
-            {design.eyeColor ? <button type="button" className="font-semibold text-accent" onClick={() => set({ eyeColor: "" })}>Corners match code</button> : null}
+            {design.fg2 ? <button type="button" className="font-semibold text-accent-ink" onClick={() => set({ fg2: "" })}>Remove gradient</button> : null}
+            {design.eyeColor ? <button type="button" className="font-semibold text-accent-ink" onClick={() => set({ eyeColor: "" })}>Corners match code</button> : null}
             <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-accent" checked={!!design.transparent} onChange={(e) => set({ transparent: e.target.checked })} />Transparent background (PNG/SVG)</label>
           </div>
         </div>

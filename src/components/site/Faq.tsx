@@ -17,28 +17,28 @@ export const FAQ: [string, string][] = [
 ];
 
 export function Faq({ items = FAQ }: { items?: [string, string][] }) {
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="mt-8 border-t border-ink">
+    <div className="space-y-3">
       {items.map(([q, a], i) => {
         const on = open === i;
         return (
-          <div key={q} className="border-b border-ink/15">
+          <div key={q} className={`rounded-lg transition-colors duration-300 ${on ? "bg-surface" : "bg-white ring-1 ring-border hover:ring-ink/20"}`}>
             <h3>
-              <button type="button" aria-expanded={on} aria-controls={`faq-${i}`} onClick={() => setOpen(on ? null : i)}
-                className="group flex w-full items-baseline justify-between gap-6 py-5 text-left text-lg font-semibold transition-colors hover:text-accent">
+              <button type="button" aria-expanded={on} aria-controls={`faq-${q.length}-${i}`} onClick={() => setOpen(on ? null : i)}
+                className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left text-[17px] font-semibold">
                 {q}
-                <span aria-hidden className="relative size-3 shrink-0 self-center">
-                  <span className="absolute inset-x-0 top-1/2 h-px bg-current" />
-                  <span className={`absolute inset-y-0 left-1/2 w-px bg-current transition-transform duration-300 ${on ? "scale-y-0" : ""}`} />
+                <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full transition-colors duration-300 ${on ? "bg-ink text-white" : "bg-surface"}`}>
+                  <span className="absolute h-[1.5px] w-3 bg-current" />
+                  <span className={`absolute h-3 w-[1.5px] bg-current transition-transform duration-300 ${on ? "scale-y-0" : ""}`} />
                 </span>
               </button>
             </h3>
             <AnimatePresence initial={false}>
               {on && (
-                <motion.div id={`faq-${i}`} key="a" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                <motion.div id={`faq-${q.length}-${i}`} key="a" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-                  <p className="max-w-[68ch] pb-6 text-muted">{a}</p>
+                  <p className="max-w-[64ch] px-6 pb-6 text-muted">{a}</p>
                 </motion.div>
               )}
             </AnimatePresence>

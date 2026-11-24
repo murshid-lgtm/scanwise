@@ -19,12 +19,13 @@ export function TypeIcon({ type, className = "size-5" }: { type: QrType; classNa
     </svg>
   );
 }
-/** Mark: a QR finder pattern — the one shape every code has. */
-export function Logo({ className = "size-6" }: { className?: string }) {
+/** Mark: a rounded QR finder pattern with a lime centre. */
+export function Logo({ className = "size-7" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 14 14" className={className} aria-hidden="true">
-      <path fillRule="evenodd" fill="currentColor" d="M0 0h14v14H0zM2 2v10h10V2z" />
-      <rect x="4" y="4" width="6" height="6" fill="var(--color-accent)" />
+    <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+      <rect width="28" height="28" rx="9" fill="var(--color-ink)" />
+      <rect x="6" y="6" width="16" height="16" rx="5" fill="none" stroke="#fff" strokeWidth="2.6" />
+      <rect x="10.5" y="10.5" width="7" height="7" rx="2" fill="var(--color-accent)" />
     </svg>
   );
 }

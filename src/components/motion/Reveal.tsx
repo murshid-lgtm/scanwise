@@ -38,7 +38,7 @@ export function SplitHeadline({ text, accent, className, delay = 0.1 }: { text: 
     <h1 className={className} aria-label={text}>
       {words.map((w, i) => (
         <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-          <motion.span className={`inline-block ${accent?.includes(w.replace(/[.,]/g, "")) ? "text-accent" : ""}`}
+          <motion.span className={`inline-block ${accent?.includes(w.replace(/[.,]/g, "")) ? "text-accent-ink" : ""}`}
             initial={reduce ? false : { y: "110%", rotate: 4 }} animate={{ y: "0%", rotate: 0 }}
             transition={{ duration: 0.9, ease: EASE, delay: delay + i * 0.06 }}>
             {w}

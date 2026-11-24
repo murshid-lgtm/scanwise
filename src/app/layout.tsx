@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource-variable/instrument-sans/wdth.css";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 
