@@ -4,6 +4,10 @@ import { BRAND } from "@/lib/brand";
 import { TYPES } from "@/lib/qr/types";
 import { auth } from "@/auth";
 import { FloatingHeader } from "@/components/motion/FloatingHeader";
+import { QrField } from "@/components/site/QrField";
+import { BackToTop } from "@/components/site/BackToTop";
+import { renderSvg } from "@/lib/qr/render";
+import { siteLink } from "@/lib/site";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -41,40 +45,67 @@ export async function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const qr = renderSvg(siteLink("/"), { pattern: "soft", corner: "round", fg: "#18181b" }, { size: 140 }).svg.replace(/width="[^"]+" height="[^"]+"/, 'width="100%" height="100%"');
+  const col = "space-y-2.5 text-[15px] text-white/60";
+  const link = "transition-colors hover:text-accent";
   return (
-    <footer className="mx-3 mb-3 mt-24 rounded-stage bg-ink text-white sm:mx-4">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 text-[15px] md:grid-cols-[1.5fr_1fr_1fr_1fr] md:px-10">
-        <div>
-          <span className="flex items-center gap-2"><Logo className="size-7" /><span className="display-sm text-xl">{BRAND.name}</span></span>
-          <p className="mt-4 max-w-[30ch] text-white/60">{BRAND.tagline}</p>
-          <Link href="/login?next=/dashboard/new" className="btn-primary btn-sm mt-6">Make your first code</Link>
+    <footer className="ink-sheen relative mx-3 mb-3 mt-24 overflow-hidden rounded-stage text-white sm:mx-4">
+      <QrField cols={80} rows={40} seed={29} density={0.3} className="fade-edges absolute inset-0 h-full w-full text-white/[.045]" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 size-[520px] rounded-full bg-accent/20 blur-[120px]" />
+
+      <div className="wrap relative pt-16 sm:pt-20">
+        <div className="grid gap-10 border-b border-white/10 pb-14 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+          <div>
+            <span className="flex items-center gap-3"><Logo className="size-11" /><span className="display text-[clamp(40px,5vw,64px)]">{BRAND.name}</span></span>
+            <p className="mt-5 max-w-[36ch] text-lg text-white/60">{BRAND.tagline} Made for menus, flyers, packaging and cards.</p>
+          </div>
+          <div className="flex items-center gap-5 lg:justify-end">
+            <div className="w-28 shrink-0 rotate-[-4deg] rounded-2xl bg-white p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.7)] transition-transform duration-500 hover:rotate-0 [&>svg]:block [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} />
+            <p className="max-w-[22ch] text-white/60"><span className="font-semibold text-white">On your phone?</span> Point the camera here to open {BRAND.name} there.</p>
+          </div>
         </div>
-        <div>
-          <p className="mb-4 font-semibold">Generators</p>
-          <ul className="space-y-2 text-white/65">
-            {Object.values(TYPES).map((t) => <li key={t.type}><Link href={`/qr/${t.slug}`} className="transition-colors hover:text-accent">{t.label}</Link></li>)}
-          </ul>
-        </div>
-        <div>
-          <p className="mb-4 font-semibold">Product</p>
-          <ul className="space-y-2 text-white/65">
-            <li><Link href="/pricing" className="transition-colors hover:text-accent">Pricing</Link></li>
-            <li><Link href="/login" className="transition-colors hover:text-accent">Sign in</Link></li>
-            <li><Link href="/#faq" className="transition-colors hover:text-accent">FAQ</Link></li>
-          </ul>
-        </div>
-        <div>
-          <p className="mb-4 font-semibold">Company</p>
-          <ul className="space-y-2 text-white/65">
-            <li><Link href="/legal/privacy" className="transition-colors hover:text-accent">Privacy</Link></li>
-            <li><Link href="/legal/terms" className="transition-colors hover:text-accent">Terms</Link></li>
-            <li><Link href="/legal/report" className="transition-colors hover:text-accent">Report a code</Link></li>
-            <li><a href={`mailto:${BRAND.supportEmail}`} className="transition-colors hover:text-accent">Contact</a></li>
-          </ul>
+
+        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.2fr]">
+          <div>
+            <p className="mb-4 font-semibold">Generators</p>
+            <ul className={`${col} grid grid-cols-2 gap-x-6 space-y-0 [&>li]:mb-2.5`}>
+              {Object.values(TYPES).map((t) => <li key={t.type}><Link href={`/qr/${t.slug}`} className={link}>{t.label}</Link></li>)}
+            </ul>
+          </div>
+          <div>
+            <p className="mb-4 font-semibold">Product</p>
+            <ul className={col}>
+              <li><Link href="/#how" className={link}>How it works</Link></li>
+              <li><Link href="/#styles" className={link}>Designs</Link></li>
+              <li><Link href="/pricing" className={link}>Pricing</Link></li>
+              <li><Link href="/login" className={link}>Sign in</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="mb-4 font-semibold">Help</p>
+            <ul className={col}>
+              <li><Link href="/#faq" className={link}>FAQ</Link></li>
+              <li><a href={`mailto:${BRAND.supportEmail}`} className={link}>Contact</a></li>
+              <li><Link href="/legal/report" className={link}>Report a code</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="mb-4 font-semibold">Start free</p>
+            <p className="text-[15px] text-white/60">Three editable codes and unlimited static ones, no card.</p>
+            <Link href="/login?next=/dashboard/new" className="btn-primary btn-sm mt-5">Make a code</Link>
+          </div>
         </div>
       </div>
-      <div className="mx-auto max-w-6xl border-t border-white/10 px-6 py-6 text-xs text-white/45 md:px-10">
-        © {new Date().getFullYear()} {BRAND.name}. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+
+      <div className="relative border-t border-white/10">
+        <div className="wrap flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-white/45">
+          <p>© {new Date().getFullYear()} {BRAND.name}. QR Code is a registered trademark of DENSO WAVE INCORPORATED.</p>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/legal/privacy" className="hover:text-white">Privacy</Link>
+            <Link href="/legal/terms" className="hover:text-white">Terms</Link>
+            <BackToTop />
+          </div>
+        </div>
       </div>
     </footer>
   );

@@ -7,13 +7,13 @@ for (const [name, vp] of [["desk", { width: 1440, height: 900 }], ["mob", { widt
     await page.setViewportSize(vp);
     await page.goto("/");
     await page.waitForTimeout(1800);
-    await page.screenshot({ path: `/tmp/frames2/${name}-01-hero.png` });
+    await page.screenshot({ path: `/tmp/frames3/${name}-01-hero.png` });
     const H = await page.evaluate(() => document.body.scrollHeight);
     const stops = name === "desk" ? 14 : 18;
     for (let i = 1; i <= stops; i++) {
       await page.mouse.wheel(0, vp.height * 0.85);
       await page.waitForTimeout(900);
-      await page.screenshot({ path: `/tmp/frames2/${name}-${String(i + 1).padStart(2, "0")}.png` });
+      await page.screenshot({ path: `/tmp/frames3/${name}-${String(i + 1).padStart(2, "0")}.png` });
     }
     expect(errors).toEqual([]);
     console.log(name, "height", H);

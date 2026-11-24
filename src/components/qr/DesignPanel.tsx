@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { renderSvg, PATTERNS, CORNERS, FRAMES, PATTERN_LABELS, CORNER_LABELS, FRAME_LABELS, type Design } from "@/lib/qr/render";
 import { logoToDataUrl } from "./download";
+import { siteLink } from "@/lib/site";
 
-const SAMPLE = "https://example.com/abc";
+const SAMPLE = siteLink("/");
 const PRESETS: { name: string; d: Partial<Design> }[] = [
   { name: "Ink", d: { fg: "#151310", fg2: "", bg: "#ffffff" } },
   { name: "Vermilion", d: { fg: "#b8320d", fg2: "", bg: "#ffffff" } },

@@ -172,8 +172,12 @@ export function renderSvg(text: string, design: Partial<Design> = {}, opts: { si
     parts.push(`<rect x="0" y="0" width="${W}" height="${r3(H)}" rx="${d.frame === "outline" ? 3 : 2}" fill="${frameColor}"/>`);
     parts.push(`<rect x="${codeX + (d.frame === "outline" ? 0.6 : 0.8)}" y="${r3(codeY + (d.frame === "outline" ? 0.6 : 0.8))}" width="${r3(code - (d.frame === "outline" ? 1.2 : 1.6))}" height="${r3(code - (d.frame === "outline" ? 1.2 : 1.6))}" rx="1.6" fill="${d.transparent ? "#ffffff" : d.bg}"/>`);
     const ty = d.frame === "top" ? band / 2 : codeY + code + band / 2;
-    const fs = Math.min(band * 0.46, (W * 0.85) / Math.max(4, label.length * 0.62));
-    if (label) parts.push(`<text x="${r3(W / 2)}" y="${r3(ty)}" fill="${d.transparent ? "#ffffff" : d.bg}" font-family="Manrope, Arial, Helvetica, sans-serif" font-weight="800" font-size="${r3(fs)}" text-anchor="middle" dominant-baseline="central" letter-spacing="${r3(fs * 0.06)}">${xmlEsc(label)}</text>`);
+    // Size the label to the band, then hard-cap its width so no font (screen or print) can spill past the frame.
+    const maxW = W * 0.82;
+    const fs = Math.min(band * 0.44, maxW / Math.max(4, label.length * 0.66));
+    const estW = label.length * fs * 0.7;
+    const fit = estW > maxW * 0.92 ? ` textLength="${r3(maxW)}" lengthAdjust="spacingAndGlyphs"` : "";
+    if (label) parts.push(`<text x="${r3(W / 2)}" y="${r3(ty)}" fill="${d.transparent ? "#ffffff" : d.bg}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${r3(fs)}" text-anchor="middle" dominant-baseline="central" letter-spacing="${r3(fs * 0.04)}"${fit}>${xmlEsc(label)}</text>`);
   } else if (!d.transparent) {
     parts.push(`<rect width="${W}" height="${H}" fill="${d.bg}"/>`);
   }

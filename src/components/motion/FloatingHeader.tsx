@@ -16,7 +16,7 @@ export function FloatingHeader({ children }: { children: ReactNode }) {
   });
   return (
     <motion.header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:pt-4" initial={{ y: -80 }} animate={{ y: hidden ? -100 : 0 }} transition={{ duration: 0.5, ease: EASE }}>
-      <div className={`mx-auto max-w-5xl rounded-full border bg-white/75 backdrop-blur-xl transition-[box-shadow,border-color] duration-500 ${lifted ? "border-ink/10 shadow-[0_12px_32px_-14px_rgba(24,24,27,.28)]" : "border-ink/[.06] shadow-none"}`}>
+      <div className={`mx-auto max-w-5xl rounded-full border bg-white/90 backdrop-blur-xl transition-[box-shadow,border-color] duration-500 ${lifted ? "border-ink/10 shadow-[0_12px_32px_-14px_rgba(24,24,27,.28)]" : "border-ink/[.06] shadow-none"}`}>
         {children}
       </div>
     </motion.header>

@@ -54,3 +54,17 @@ textarea.input { min-height: 6rem; height: auto; padding-top: .75rem; padding-bo
 
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Texture: quiet patterns so large surfaces aren't flat. Each fades out toward the edges. */
+@utility bg-dots { background-image: radial-gradient(rgba(24,24,27,.13) 1px, transparent 1.2px); background-size: 22px 22px; }
+@utility bg-dots-light { background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.2px); background-size: 22px 22px; }
+@utility bg-grid { background-image: linear-gradient(rgba(24,24,27,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(24,24,27,.06) 1px, transparent 1px); background-size: 44px 44px; }
+@utility bg-grid-light { background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 48px 48px; }
+@utility fade-edges { mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 40%, transparent 100%); }
+@utility fade-bottom { mask-image: linear-gradient(to bottom, #000 30%, transparent); }
+/* Cards: barely-there top-to-bottom gradient, so they read as objects, not boxes. */
+@utility card-soft { background: linear-gradient(180deg, #ffffff 0%, #fafbf7 100%); }
+@utility lime-sheen { background: radial-gradient(120% 90% at 0% 0%, #dcfb6a 0%, #c8f031 45%, #b5e01c 100%); }
+@utility ink-sheen { background: radial-gradient(120% 100% at 100% 0%, #2a2d22 0%, #18181b 55%); }
+/* One content grid for the whole site: big panels can be wider, but their content lines up with this. */
+@utility wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
