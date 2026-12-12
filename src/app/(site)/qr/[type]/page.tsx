@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { TYPES, typeBySlug } from "@/lib/qr/types";
+import { PUBLIC_TYPES, typeBySlug } from "@/lib/qr/types";
 import { PublicGenerator } from "@/components/qr/PublicGenerator";
 import { Faq } from "@/components/site/Faq";
 import { Reveal, SplitHeadline } from "@/components/motion/Reveal";
@@ -19,7 +19,7 @@ const fallback = (label: string) => ({
   faq: [["Can I change it later?", "Codes made on this page are static. Sign up free to make an editable version you can change after printing."], ["Is it really free?", "Yes. Static codes are free and unlimited, with no watermark."]] as [string, string][],
 });
 
-export function generateStaticParams() { return Object.values(TYPES).map((t) => ({ type: t.slug })); }
+export function generateStaticParams() { return PUBLIC_TYPES.map((t) => ({ type: t.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ type: string }> }): Promise<Metadata> {
   const t = typeBySlug((await params).type);
@@ -45,7 +45,7 @@ export default async function TypePage({ params }: { params: Promise<{ type: str
       </Reveal>
       <section className="mt-20 max-w-3xl"><h2 className="display-sm mb-6 text-3xl">Questions</h2><Faq items={g.faq} /></section>
       <section className="mt-16"><h2 className="display-sm text-xl">Other generators</h2>
-        <div className="mt-4 flex flex-wrap gap-2">{Object.values(TYPES).filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent-ink hover:decoration-accent-ink">{o.label}</Link>)}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{PUBLIC_TYPES.filter((o) => o.type !== t.type).map((o) => <Link key={o.type} href={`/qr/${o.slug}`} className="text-sm underline decoration-ink/30 underline-offset-4 hover:text-accent-ink hover:decoration-accent-ink">{o.label}</Link>)}</div>
       </section>
     </div>
   );

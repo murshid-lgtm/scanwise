@@ -1,6 +1,7 @@
 // QR content types: form fields, validation, and how each encodes.
 export const QR_TYPES = ["url", "text", "wifi", "whatsapp", "email", "phone", "sms", "maps", "vcard"] as const;
-export type QrType = (typeof QR_TYPES)[number];
+/** "menu" codes are made by the restaurant module (one per table), never from the generator. */
+export type QrType = (typeof QR_TYPES)[number] | "menu";
 export type QrData = Record<string, string | boolean | undefined>;
 
 export type Field = {
@@ -103,9 +104,16 @@ export const TYPES: Record<QrType, TypeDef> = {
       { key: "note", label: "Note", kind: "textarea", optional: true },
     ],
   },
+  menu: {
+    type: "menu", label: "Table menu", short: "Menu", slug: "restaurant-menu", canBeDynamic: true, redirects: true,
+    blurb: "Opens a table's menu so guests can order and pay.",
+    fields: [],
+  },
 };
 
-export const typeBySlug = (slug: string) => Object.values(TYPES).find((t) => t.slug === slug);
+/** Types people can make from the generator (table menu codes come from Restaurants). */
+export const PUBLIC_TYPES = Object.values(TYPES).filter((t) => t.type !== "menu");
+export const typeBySlug = (slug: string) => PUBLIC_TYPES.find((t) => t.slug === slug);
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const digits = (v: unknown) => s(v).replace(/[^\d+]/g, "");
@@ -150,6 +158,8 @@ export function validate(type: QrType, d: QrData): string | null {
       return s(d.query) ? null : "Enter an address or coordinates.";
     case "vcard":
       return s(d.firstName) || s(d.lastName) || s(d.org) ? null : "Add at least a name or a company.";
+    case "menu":
+      return s(d.path) ? null : "This menu code has no table.";
   }
 }
 
@@ -208,6 +218,7 @@ export function staticPayload(type: QrType, d: QrData): string {
     case "sms": return `SMSTO:${digits(d.phone)}:${s(d.message)}`;
     case "maps": return mapsLink(d);
     case "vcard": return vcardText(d);
+    case "menu": return s(d.path);
   }
 }
 
@@ -229,6 +240,7 @@ export function summary(type: QrType, d: QrData): string {
     case "email": return s(d.to);
     case "maps": return s(d.query);
     case "vcard": return [s(d.firstName), s(d.lastName)].filter(Boolean).join(" ") || s(d.org);
+    case "menu": return s(d.label) || "Table menu";
   }
 }
 

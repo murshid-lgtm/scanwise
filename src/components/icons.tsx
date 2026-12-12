@@ -11,6 +11,7 @@ const P: Record<QrType, string> = {
   sms: "M4 5h16v11H9l-5 4zM8 10h8M8 13h5",
   maps: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   vcard: "M3 5h18v14H3zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3.5 3.5 0 0 1 7 0M15 9h4M15 13h3",
+  menu: "M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 0-4 2-4 6v5h4",
 };
 export function TypeIcon({ type, className = "size-5" }: { type: QrType; className?: string }) {
   return (

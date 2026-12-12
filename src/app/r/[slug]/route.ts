@@ -30,6 +30,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   after(() => db.insert(scans).values({ codeId: c.id, ...scan }).catch(() => {}));
 
   const d = c.data as QrData;
+  if (c.type === "menu" && typeof d.path === "string" && d.path.startsWith("/m/"))
+    return new Response(null, { status: 302, headers: { Location: d.path, ...NO_STORE } });
   const target = redirectTarget(c.type, d);
   if (target) return new Response(null, { status: 302, headers: { Location: target, ...NO_STORE } });
 

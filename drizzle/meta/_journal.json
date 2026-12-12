@@ -8,6 +8,13 @@
       "when": 1795361967632,
       "tag": "0000_safe_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797057697756,
+      "tag": "0001_restaurant",
+      "breakpoints": true
     }
   ]
 }
