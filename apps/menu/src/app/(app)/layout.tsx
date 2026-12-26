@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { count, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db, restaurants } from "@core/db";
 import { requireUser } from "@core/lib/codes";
 import { signOut } from "@core/auth";
@@ -9,13 +9,17 @@ import { TablewiseWordmark } from "@core/components/Logos";
 import { AppSwitcher } from "@core/components/AppSwitcher";
 import { Icon } from "@core/components/icons";
 import { ShellNav } from "@/components/shell/ShellNav";
+import { MenuTabs } from "@/components/shell/MenuTabs";
+import { InstallPrompt } from "@core/components/mobile/InstallPrompt";
+import { TablewiseMark } from "@core/components/Logos";
 
 export const metadata = { title: "Restaurants" };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   const plan = menuPlanOf(u);
-  const [{ n }] = await db.select({ n: count() }).from(restaurants).where(eq(restaurants.ownerId, u.id));
+  const mine = await db.select({ id: restaurants.id }).from(restaurants).where(eq(restaurants.ownerId, u.id)).orderBy(asc(restaurants.createdAt));
+  const n = mine.length;
   const name = u.name || u.email?.split("@")[0] || "You";
   const user = (
     <div className="flex items-center gap-3">
@@ -36,10 +40,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   return (
     <div className="min-h-dvh bg-surface">
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-white/90 px-4 py-3 backdrop-blur-xl lg:hidden print:hidden">
+      <header className="safe-top sticky top-0 z-30 border-b border-border bg-white/90 backdrop-blur-xl lg:hidden print:hidden"><div className="flex items-center gap-3 px-4 py-3">
         <Link href="/restaurants" aria-label={`${MENU_BRAND.name} home`}><TablewiseWordmark /></Link>
         <div className="ml-auto"><ShellNav mobile footer={<div className="space-y-4"><AppSwitcher current="menu" />{planCard}{user}</div>} /></div>
-      </header>
+      </div></header>
       <div className="mx-auto flex max-w-[1440px] gap-6 p-3 lg:p-4">
         <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col rounded-xl bg-white p-4 ring-1 ring-border lg:flex print:hidden">
           <Link href="/restaurants" aria-label={`${MENU_BRAND.name} home`} className="px-2 py-1"><TablewiseWordmark /></Link>
@@ -47,8 +51,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="mt-5"><ShellNav /></div>
           <div className="mt-auto space-y-4">{planCard}<div className="border-t border-border pt-4">{user}</div></div>
         </aside>
-        <main className="min-w-0 flex-1 py-2 lg:py-4 lg:pr-2">{children}</main>
+        <main className="with-tabbar min-w-0 flex-1 py-2 lg:py-4 lg:pr-2"><InstallPrompt app={MENU_BRAND.name} mark={<TablewiseMark />} />{children}</main>
       </div>
+      <MenuTabs defaultRid={n === 1 ? mine[0].id : null} />
     </div>
   );
 }

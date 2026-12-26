@@ -17,8 +17,8 @@ export default async function RestaurantLayout({ children, params }: { children:
           <p className="text-sm text-muted">{r.acceptingOrders ? "Taking orders" : "Orders paused"} · Service {r.serviceBps / 100}%{r.taxBps ? ` · Tax ${r.taxBps / 100}%` : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`/venue/${r.id}/pos`} target="_blank" className="btn-dark btn-sm"><Icon name="wallet" className="size-4" />POS</a>
-          <a href={`/venue/${r.id}/kitchen`} target="_blank" className="btn-secondary btn-sm"><Icon name="fire" className="size-4" />Kitchen</a>
+          <a href={`/venue/${r.id}/pos`} className="btn-dark btn-sm"><Icon name="wallet" className="size-4" />POS</a>
+          <a href={`/venue/${r.id}/kitchen`} className="btn-secondary btn-sm"><Icon name="fire" className="size-4" />Kitchen</a>
           <a href={`/m/${r.slug}`} target="_blank" className="btn-secondary btn-sm"><Icon name="eye" className="size-4" />Guest menu</a>
         </div>
       </div>
