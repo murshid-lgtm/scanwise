@@ -7,9 +7,9 @@ export const metadata = { title: "Pricing" };
 const BILLING_FAQ: [string, string][] = [
   ["If I stop paying, do my printed codes break?", "No. Every code keeps scanning. Editable codes above the free allowance are simply locked from edits until you upgrade again; we keep your oldest ones editable."],
   ["Is it per user or per code?", "Per plan. Team seats are included: Growth has 5 people, Scale has no limit. Static codes are always free."],
-  ["What currency do you charge in?", "Qatari riyals (QAR). Prices shown are what you pay, billed by card through Stripe."],
+  ["What currency do you charge in?", "Qatari riyals (QAR). For now you upgrade by sending us a WhatsApp message from the plan you pick, and pay by bank transfer or cash."],
   ["I use Tablewise. Do I need a ScanWise plan too?", "No. Every Tablewise account includes ScanWise Free, and your table codes never count towards your ScanWise limit."],
-  ["Can I pay yearly?", "Yes. Paying yearly saves 20% compared with paying monthly."],
+  ["Can I pay yearly?", "Yes. Paying yearly gives you 2 months free: you pay for 10 months and get 12."],
   ["How do I cancel?", "From Plan & billing, in two clicks. You keep your plan until the end of the period you paid for."],
 ];
 

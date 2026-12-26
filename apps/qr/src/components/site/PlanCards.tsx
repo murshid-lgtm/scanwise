@@ -2,14 +2,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { PLANS, qar, type PlanId } from "@core/lib/plans";
+import { PLANS, qar, YEARLY_LABEL, type PlanId } from "@core/lib/plans";
+import { planRequestLink } from "@core/lib/whatsapp";
 
-export function PlanCards({ current, onPick, busy, soon }: { current?: PlanId; onPick?: (p: PlanId, i: "monthly" | "yearly") => void; busy?: string | null; soon?: boolean }) {
+export function PlanCards({ current, onPick, busy, soon, email }: { current?: PlanId; onPick?: (p: PlanId, i: "monthly" | "yearly") => void; busy?: string | null; soon?: boolean; email?: string | null }) {
   const [yearly, setYearly] = useState(true);
   return (
     <div>
       <div role="radiogroup" aria-label="Billing period" className="mb-10 inline-flex rounded-full bg-surface p-1 text-sm font-semibold">
-        {([["Monthly", false], ["Yearly, save 20%", true]] as const).map(([l, v]) => (
+        {([["Monthly", false], [YEARLY_LABEL, true]] as const).map(([l, v]) => (
           <button key={l} type="button" role="radio" aria-checked={yearly === v} onClick={() => setYearly(v)} className={`relative rounded-full px-4 py-2 transition-colors ${yearly === v ? "text-bg" : "text-muted hover:text-ink"}`}>
             {yearly === v && <motion.span layoutId="billing-toggle" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
             <span className="relative">{l}</span>
@@ -39,13 +40,15 @@ export function PlanCards({ current, onPick, busy, soon }: { current?: PlanId; o
               {current === id && !onPick ? (
                 <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-semibold ${featured ? "bg-white/10" : "bg-surface"}`}>Your current plan</span>
               ) : soon ? (
-                <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-medium ${featured ? "bg-white/10 text-white/70" : "bg-surface text-muted"}`}>{id === "free" ? "Included" : "Opening soon"}</span>
+                id === "free" ? <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-medium ${featured ? "bg-white/10 text-white/70" : "bg-surface text-muted"}`}>Included</span>
+                  : <a href={planRequestLink({ app: "ScanWise", plan: p.name, yearly, price: yearly ? p.yearly : p.monthly, email })} target="_blank" rel="noopener" className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`}>Get {p.name} on WhatsApp</a>
               ) : onPick ? (
                 current === id ? <span className={`mt-8 flex h-11 items-center justify-center rounded-full text-sm font-semibold ${featured ? "bg-white/10" : "bg-surface"}`}>Your current plan</span>
                   : id === "free" ? <span className="mt-8 h-11" />
                   : <button type="button" className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`} disabled={!!busy} onClick={() => onPick(id, yearly ? "yearly" : "monthly")}>{busy === id ? "Opening…" : `Choose ${p.name}`}</button>
               ) : (
-                <Link href={id === "free" ? "/login?next=/dashboard/new" : "/login?next=/dashboard/billing"} className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`}>{id === "free" ? "Start free" : `Choose ${p.name}`}</Link>
+                id === "free" ? <Link href="/login?next=/dashboard/new" className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`}>Start free</Link>
+                  : <a href={planRequestLink({ app: "ScanWise", plan: p.name, yearly, price: yearly ? p.yearly : p.monthly })} target="_blank" rel="noopener" className={`${featured ? "btn-primary" : "btn-secondary"} mt-8`}>Get {p.name} on WhatsApp</a>
               )}
             </div>
           );

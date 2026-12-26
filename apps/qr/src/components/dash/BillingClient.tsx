@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { PlanCards } from "@/components/site/PlanCards";
 import type { PlanId } from "@core/lib/plans";
 import { Icon } from "@core/components/icons";
+import { SALES_WHATSAPP_DISPLAY } from "@core/lib/whatsapp";
 
-export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { current: PlanId; enabled: boolean; devSwitch: boolean; hasCustomer: boolean }) {
+export function BillingClient({ current, enabled, devSwitch, hasCustomer, email }: { current: PlanId; enabled: boolean; devSwitch: boolean; hasCustomer: boolean; email?: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -23,8 +24,8 @@ export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { cu
         <div className="flex items-start gap-4 rounded-xl bg-white p-5 ring-1 ring-border">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft"><Icon name="card" /></span>
           <div>
-            <p className="font-semibold">Paid plans are opening soon</p>
-            <p className="mt-1 text-sm text-muted">Everything on the Free plan works today. When paid plans open you&apos;ll be able to upgrade here in a couple of clicks.</p>
+            <p className="font-semibold">Upgrade by WhatsApp</p>
+            <p className="mt-1 text-sm text-muted">Pick a plan below and send us the message it writes for you ({SALES_WHATSAPP_DISPLAY}). We&apos;ll confirm payment by bank transfer or cash and switch your plan on, usually the same day.</p>
             {devSwitch && (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-border pt-4">
                 <span className="text-xs font-semibold text-warning">Developer only:</span>
@@ -39,7 +40,7 @@ export function BillingClient({ current, enabled, devSwitch, hasCustomer }: { cu
       {enabled && hasCustomer && (
         <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => go("/api/billing/portal", {}, "portal")}>{busy === "portal" ? "Opening…" : "Manage billing, invoices or cancel"}</button>
       )}
-      <PlanCards current={current} busy={busy} onPick={enabled ? (plan, interval) => go("/api/billing/checkout", { plan, interval }, plan) : undefined} soon={!enabled} />
+      <PlanCards current={current} busy={busy} onPick={enabled ? (plan, interval) => go("/api/billing/checkout", { plan, interval }, plan) : undefined} soon={!enabled} email={email} />
     </div>
   );
 }

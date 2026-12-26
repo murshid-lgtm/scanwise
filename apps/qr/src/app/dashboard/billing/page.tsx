@@ -34,7 +34,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
           <p className="mt-3 text-sm text-muted">Unlimited on every plan</p>
         </div>
       </div>
-      {!can.billing(ws.role) ? <p className="rounded-lg bg-surface p-4 text-sm text-muted">You&apos;re working in {workspaceLabel(u)}. Only its owner ({u.email}) can change the plan.</p> : <BillingClient current={u.plan} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId}
+      {!can.billing(ws.role) ? <p className="rounded-lg bg-surface p-4 text-sm text-muted">You&apos;re working in {workspaceLabel(u)}. Only its owner ({u.email}) can change the plan.</p> : <BillingClient current={u.plan} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId} email={u.email}
         devSwitch={!billingEnabled && process.env.ALLOW_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"} />}
     </div>
   );

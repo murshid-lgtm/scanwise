@@ -28,7 +28,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
         <div className="rounded-xl bg-white p-6 ring-1 ring-border"><p className="text-sm text-muted">Restaurants</p><p className="display mt-1 text-4xl">{n}<span className="text-muted/60"> / {plan.restaurants}</span></p></div>
         <div className="rounded-xl bg-white p-6 ring-1 ring-border"><p className="text-sm text-muted">Tables per restaurant</p><p className="display mt-1 text-4xl">{plan.tables}</p><p className="mt-2 text-sm text-muted">Table QR codes don&apos;t use your <a className="underline" href={`${qrUrl()}/dashboard/billing`}>{BRAND.name} code limit</a>.</p></div>
       </div>
-      <MenuBilling current={(u.menuPlan as MenuPlanId) ?? "free"} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId}
+      <MenuBilling current={(u.menuPlan as MenuPlanId) ?? "free"} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId} email={u.email}
         devSwitch={!billingEnabled && process.env.ALLOW_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"} />
     </div>
   );
