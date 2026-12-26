@@ -1,4 +1,6 @@
-# ScanWise Menu — restaurant module
+# Tablewise — restaurant module
+
+Tablewise is its own app (`apps/menu`, menu.mellodeals.com) linked to Scanwise (`apps/qr`); see the README for how the two connect. Paths below under `src/` are inside `apps/menu`.
 
 ## How it fits together
 

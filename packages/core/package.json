@@ -1,0 +1,19 @@
+{
+  "name": "@scanwise/core",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
+    "drizzle-orm": "^0.45.4",
+    "next-auth": "^5.0.0-beta.32",
+    "postgres": "^4.1.1",
+    "qrcode": "^1.5.4",
+    "server-only": "^0.0.1",
+    "stripe": "^23.2.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "19.1.0",
+    "next": "15.5.29"
+  }
+}
