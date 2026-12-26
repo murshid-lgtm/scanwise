@@ -110,7 +110,7 @@ export default function Home() {
 
       <section id="pricing" className="wrap scroll-mt-24 pb-28">
         <Reveal className="mb-10">
-          <h2 className="display max-w-[16ch] text-[clamp(40px,5.5vw,72px)]">Priced in riyals. 20% off yearly.</h2>
+          <h2 className="display max-w-[16ch] text-[clamp(40px,5.5vw,72px)]">Priced in riyals. 2 months free yearly.</h2>
           <p className="mt-5 max-w-[52ch] text-lg text-muted">Scans are unlimited on every plan, static codes are always free, and nothing you&apos;ve printed stops working if you cancel.</p>
         </Reveal>
         <PlanCards />

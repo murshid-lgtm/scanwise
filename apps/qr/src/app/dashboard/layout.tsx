@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { usage, planOf } from "@core/lib/codes";
 import { requireWorkspace, claimInvites, myTeams, workspaceLabel } from "@/lib/workspace";
+import { isAdmin } from "@/lib/admin";
 import { signOut } from "@core/auth";
 import { BRAND } from "@core/lib/brand";
 import { Wordmark } from "@/components/site/SiteChrome";
@@ -27,6 +28,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
   const plan = planOf(u);
   const pct = Math.min(100, Math.round((used.dynamic / plan.dynamic) * 100));
   const name = me.name || me.email?.split("@")[0] || "You";
+  const admin = !!(await isAdmin());
   const switcher = teams.length > 0 && (
     <form action="/api/workspace" method="post" className="rounded-lg bg-surface p-2">
       <label htmlFor="ws" className="block px-1 pb-1 text-xs font-semibold text-muted">Workspace</label>
@@ -69,7 +71,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-white/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`}><Wordmark /></Link>
         <Link href="/dashboard/new" className="btn-primary btn-sm ml-auto"><Icon name="plus" className="size-4" />New</Link>
-        <MobileNav footer={<div className="space-y-4">{switcher}<AppSwitcher current="qr" />{planCard}{userBlock}</div>} />
+        <MobileNav footer={<div className="space-y-4">{switcher}{admin && <Link href="/dashboard/admin" className="btn-secondary btn-sm w-full">Admin: customers and plans</Link>}<AppSwitcher current="qr" />{planCard}{userBlock}</div>} />
       </header>
 
       <div className="mx-auto flex max-w-[1440px] gap-6 p-3 lg:p-4">
@@ -77,7 +79,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
           <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`} className="px-2 py-1"><Wordmark /></Link>
           <div className="mt-5 space-y-3">{switcher}<AppSwitcher current="qr" /></div>
           <Link href="/dashboard/new" className="btn-primary mt-5 w-full"><Icon name="plus" className="size-4" />New QR code</Link>
-          <div className="mt-6 min-h-0 overflow-y-auto"><DashNav /></div>
+          <div className="mt-6 min-h-0 overflow-y-auto"><DashNav />{admin && <Link href="/dashboard/admin" className="mt-1 flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted hover:bg-surface hover:text-ink">Admin: customers and plans</Link>}</div>
           <div className="mt-auto space-y-4">
             {planCard}
             <div className="border-t border-border pt-4">{userBlock}</div>

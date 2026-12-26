@@ -1,11 +1,12 @@
-/** All plan prices are in Qatari riyals (QAR). Paying yearly saves 20%. */
+/** All plan prices are in Qatari riyals (QAR). Paying yearly gives 2 months free: 10 months for 12. */
 export const CURRENCY = "QAR";
-export const YEARLY_DISCOUNT = 0.2;
-const yearly = (monthly: number) => Math.round(monthly * 12 * (1 - YEARLY_DISCOUNT) * 100) / 100;
+export const YEARLY_LABEL = "Yearly, 2 months free";
+const yearly = (monthly: number) => monthly * 10;
 /** "QAR 59" / "QAR 47.20" */
 export const qar = (v: number) => `QAR ${v % 1 ? v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString("en")}`;
 
 export type PlanId = "free" | "pro" | "business" | "agency";
+export const PLAN_IDS: PlanId[] = ["free", "pro", "business", "agency"];
 export const PLANS: Record<PlanId, { name: string; monthly: number; yearly: number; dynamic: number; seats: number; domains: number; ab: boolean; blurb: string; features: string[] }> = {
   free: { name: "Free", monthly: 0, yearly: 0, dynamic: 3, seats: 1, domains: 0, ab: false, blurb: "For trying it on one menu or flyer.", features: ["3 editable codes", "Unlimited static codes", "All designs, logo and frames", "Scan analytics (30 days)", "PNG and SVG downloads"] },
   pro: { name: "Starter", monthly: 59, yearly: yearly(59), dynamic: 25, seats: 1, domains: 0, ab: false, blurb: "For a small business with a few campaigns.", features: ["25 editable codes", "Full analytics history", "Smart links: by device, country and time", "Bulk create from a spreadsheet"] },

@@ -32,7 +32,7 @@ const FAQ: [string, string][] = [
   ["Which payments work?", "Cash and card at the POS from day one. Guests paying on their own phone uses SkipCash, the card payments most restaurants in Qatar already use."],
   ["Can I change the menu after the codes are printed?", "Yes, as often as you like. Every table's code is a ScanWise editable code, so prices, dishes and photos change without reprinting."],
   ["Do you take a commission on online orders?", "No. Orders from your own ordering page are yours: you pay your plan, nothing per order."],
-  ["What does it cost?", "Free for one small place with six tables. Paid plans start at QAR 99 a month, and paying yearly saves 20%. Every account includes ScanWise Free."],
+  ["What does it cost?", "Free for one small place with six tables. Paid plans start at QAR 99 a month, and paying yearly gives you 2 months free. To upgrade, pick a plan and send us the WhatsApp message it writes for you. Every account includes ScanWise Free."],
   ["I have more than one branch.", "Growth covers three restaurants and Scale up to twenty. Branches can share one menu and keep their own prices, and the group report puts them side by side."],
 ];
 
@@ -103,7 +103,7 @@ export default async function Home() {
             <h1 className="display mt-6 text-[clamp(48px,7vw,96px)]">Scan. Order. Pay. Close the day.</h1>
             <p className="mt-6 max-w-[46ch] text-lg text-muted">{MENU_BRAND.name} is the menu, ordering, kitchen screen, POS and books for restaurants and cafés in Qatar, in Arabic and English. Set it up tonight with a sample menu, on the free plan.</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link href="/login" className="btn-primary btn-lg">Set up your restaurant free</Link><a href="#plans" className="btn-secondary btn-lg">Plans from QAR 99</a></div>
-            <p className="mt-5 text-sm text-muted">No app for guests. No commission on online orders. Cancel any time.</p>
+            <p className="mt-5 text-sm text-muted">No app for guests. No commission on online orders. Pay yearly and get 2 months free.</p>
           </div>
           <div className="relative mx-auto h-[600px] w-full max-w-[460px] origin-top max-sm:-mb-24 max-sm:scale-[.84]">
             <div className="tw-rise absolute left-0 top-4"><PhoneMenu /></div>
