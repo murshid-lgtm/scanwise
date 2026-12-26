@@ -27,18 +27,18 @@ export function MenuBilling({ current, enabled, devSwitch, hasCustomer }: { curr
       )}
       {enabled && hasCustomer && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => go("/api/billing/portal", {}, "portal")}>Manage billing, invoices or cancel</button>}
       <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-full bg-white p-1 text-sm font-semibold ring-1 ring-border">
-        {([["Monthly", false], ["Yearly, 2 months free", true]] as const).map(([l, v]) => <button key={l} type="button" role="radio" aria-checked={yearly === v} onClick={() => setYearly(v)} className={`rounded-full px-4 py-2 ${yearly === v ? "bg-ink text-white" : "text-muted"}`}>{l}</button>)}
+        {([["Monthly", false], ["Yearly, save 20%", true]] as const).map(([l, v]) => <button key={l} type="button" role="radio" aria-checked={yearly === v} onClick={() => setYearly(v)} className={`rounded-full px-4 py-2 ${yearly === v ? "bg-ink text-white" : "text-muted"}`}>{l}</button>)}
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {MENU_PLAN_IDS.map((id) => {
           const p = MENU_PLANS[id];
-          const price = yearly ? p.yearly / 12 : p.monthly;
+          const price = Math.round((yearly ? p.yearly / 12 : p.monthly) * 100) / 100;
           const featured = id === "starter";
           return (
             <div key={id} className={`flex flex-col rounded-xl p-6 ${featured ? "bg-ink text-white shadow-pop" : "bg-white ring-1 ring-border"}`}>
               <p className="display-sm text-2xl">{p.name}</p>
               <p className={`mt-1 min-h-10 text-sm ${featured ? "text-white/65" : "text-muted"}`}>{p.blurb}</p>
-              <p className="display mt-4 text-4xl">${price % 1 ? price.toFixed(2) : price}<span className="text-base font-normal opacity-60">/month</span></p>
+              <p className="display mt-4 text-4xl"><span className="mr-1 align-top text-lg font-semibold">QAR</span>{price % 1 ? price.toFixed(2) : price}<span className="text-base font-normal opacity-60">/month</span></p>
               <ul className="mt-5 flex-1 space-y-2 text-sm">{p.features.map((f) => <li key={f}>· {f}</li>)}</ul>
               {current === id ? <span className={`mt-6 flex h-11 items-center justify-center rounded-full text-sm font-semibold ${featured ? "bg-white/10" : "bg-surface"}`}>Your current plan</span>
                 : id === "free" || !enabled ? <span className="mt-6 h-11" />

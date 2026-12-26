@@ -30,11 +30,12 @@ export default async function Restaurants({ searchParams }: { searchParams: Flas
   return (
     <div>
       <PageHeader title="Restaurants" subtitle="Digital menu, table ordering, kitchen screen, bills and accounting — on top of your QR codes." />
+      {list.length > 1 && <Link href="/restaurants/group" className="btn-dark btn-sm mb-4">Group report: all {list.length} branches</Link>}
       <Flash {...sp} />
       {list.length === 0 ? (
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
           <div className="ink-sheen relative overflow-hidden rounded-xl p-8 text-white">
-            <p className="text-sm text-white/60">ScanWise Menu</p>
+            <p className="text-sm text-white/60">Tablewise</p>
             <h2 className="display mt-2 text-4xl">Guests scan, order and pay at the table.</h2>
             <ul className="mt-6 space-y-3 text-white/80">
               {["A QR code per table, editable after printing", "Arabic and English menu with photos, allergens and add-ons", "Orders go straight to a kitchen screen", "Split the bill and pay by card, or pay the waiter", "Daily close, expenses, stock and recipe costs, Xero/QuickBooks export"].map((t) => (

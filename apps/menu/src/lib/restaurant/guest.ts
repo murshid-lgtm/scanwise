@@ -21,6 +21,9 @@ export function guestView(d: TabDetail | null) {
       items: d.items.filter((i) => i.orderId === o.id).map((i) => ({ id: i.id, name: i.name, nameAr: i.nameAr, qty: i.qty, unitPrice: i.unitPrice, mods: i.mods, voided: i.voided })),
     })),
     totals: d.totals, paid: d.paid, due: d.due,
+    offer: d.totals.discount ? d.tab.discountReason?.replace(/ \(.*\)$/, "") ?? null : null,
+    // only the last digits: anyone at the table can see this
+    loyalty: d.tab.loyaltyPhone ? `•••${d.tab.loyaltyPhone.slice(-4)}` : null,
   };
 }
 export type GuestTab = NonNullable<ReturnType<typeof guestView>>;

@@ -12,6 +12,6 @@ export default async function Return({ params }: { params: Promise<{ pid: string
     : [];
   if (!row) notFound();
   const table = row.t.tableId ? (await db.select().from(diningTables).where(eq(diningTables.id, row.t.tableId)))[0] : null;
-  const back = table ? `/m/${row.r.slug}/t/${table.token}` : `/m/${row.r.slug}`;
-  return <PayReturn pid={pid} initial={row.p.status} back={back} receipt={`/receipt/${row.t.id}?k=${row.t.guestKey}`} name={row.r.name} />;
+  const back = table ? `/m/${row.r.slug}/t/${table.token}` : row.t.channel === "online" ? `/o/${row.r.slug}/order/${row.t.id}?k=${row.t.guestKey}` : `/m/${row.r.slug}`;
+  return <PayReturn pid={pid} initial={row.p.status} back={back} online={row.t.channel === "online"} receipt={`/receipt/${row.t.id}?k=${row.t.guestKey}`} name={row.r.name} />;
 }

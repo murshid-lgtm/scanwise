@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@core/lib/codes";
+import { requireWorkspace } from "@/lib/workspace";
 import { getStats, parseRange } from "@/lib/analytics";
 import { StatsView } from "@/components/dash/Charts";
 import { RangeTabs } from "@/components/dash/RangeTabs";
@@ -7,7 +7,7 @@ import { PageHeader } from "@core/components/PageHeader";
 import { Icon } from "@core/components/icons";
 
 export default async function Analytics({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
-  const u = await requireUser();
+  const u = (await requireWorkspace()).owner;
   const range = parseRange((await searchParams).range);
   const s = await getStats(u.id, range);
   const max = Math.max(1, ...s.top.map((t) => t.n));

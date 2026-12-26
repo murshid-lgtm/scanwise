@@ -6,7 +6,7 @@ import { renderSvg } from "@core/lib/qr/render";
 import type { GCategory, GItem } from "@/components/guest/GuestApp";
 import { SignOut } from "./SignOut";
 
-type TabSum = { id: string; total: number; due: number; items: number; openedAt: string; customerName: string | null; kind: string; kitchen: string | null };
+type TabSum = { channel?: string; id: string; total: number; due: number; items: number; openedAt: string; customerName: string | null; kind: string; kitchen: string | null };
 type Floor = { tables: { id: string; label: string; area: string; seats: number; tab: TabSum | null; requests: { id: string; kind: string; at: string }[] }[]; takeaway: TabSum[]; requests: number };
 type Detail = {
   tab: { id: string; status: string; guestKey: string; discount: number; discountReason: string | null; serviceWaived: boolean; customerName: string | null; kind: string; channel: string; openedAt: string; invoiceNo: number | null };
@@ -32,7 +32,7 @@ export function Pos({ rid, name, who, isStaff, menu, can, payLink, serviceBps }:
   const [floor, setFloor] = useState<Floor | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [view, setView] = useState<"bill" | "add" | "pay" | "discount" | "move" | "qr">("bill");
+  const [view, setView] = useState<"bill" | "add" | "pay" | "discount" | "move" | "qr" | "offers">("bill");
   const [err, setErr] = useState<string | null>(null);
   const [area, setArea] = useState<string>("All");
   const [busy, setBusy] = useState(false);
@@ -98,7 +98,7 @@ export function Pos({ rid, name, who, isStaff, menu, can, payLink, serviceBps }:
               <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
                 {floor!.takeaway.map((t) => (
                   <button key={t.id} type="button" onClick={() => { setSel(t.id); setView("bill"); setDetail(null); }} className={`rounded-xl bg-white p-3 text-start shadow-card ring-2 ${sel === t.id ? "ring-ink" : "ring-transparent"}`}>
-                    <p className="font-semibold">{t.customerName || "Takeaway"}</p><p className="text-sm text-muted">{fmt(t.due || t.total)} · {since(t.openedAt)}</p>
+                    <p className="font-semibold">{t.customerName || "Takeaway"}</p>{t.channel === "online" && <span className="chip mt-1 bg-accent text-ink">Online {t.kind === "delivery" ? "delivery" : "pickup"}</span>}<p className="text-sm text-muted">{fmt(t.due || t.total)} · {since(t.openedAt)}</p>
                   </button>
                 ))}
               </div>
@@ -123,6 +123,7 @@ export function Pos({ rid, name, who, isStaff, menu, can, payLink, serviceBps }:
               : view === "pay" ? <PayPanel d={detail} busy={busy} onPay={(b) => run(() => api(`/api/venue/${rid}/tabs/${detail.tab.id}/pay`, b)).then((ok) => ok && setView("bill"))} onBack={() => setView("bill")} />
               : view === "discount" ? <DiscountPanel d={detail} serviceBps={serviceBps} busy={busy} onSave={(b) => run(() => api(`/api/venue/${rid}/tabs/${detail.tab.id}/discount`, b)).then((ok) => ok && setView("bill"))} onBack={() => setView("bill")} />
               : view === "move" ? <MovePanel floor={floor} busy={busy} onMove={(tableId) => run(() => api(`/api/venue/${rid}/tabs/${detail.tab.id}/move`, { tableId })).then((ok) => ok && setView("bill"))} onBack={() => setView("bill")} />
+              : view === "offers" ? <OffersPanel rid={rid} d={detail} can={can} busy={busy} onAction={(b) => run(() => api(`/api/venue/${rid}/tabs/${detail.tab.id}/offer`, b))} onBack={() => setView("bill")} />
               : view === "qr" ? <QrPay rid={rid} d={detail} onBack={() => { setView("bill"); loadTab(); }} />
               : <BillPanel d={detail} can={can} busy={busy} payLink={payLink} rid={rid}
                   onVoid={(itemId) => { const reason = prompt("Why is it being removed?"); if (reason !== null) run(() => api(`/api/venue/${rid}/tabs/${detail.tab.id}/void`, { itemId, reason })); }}
@@ -137,7 +138,7 @@ export function Pos({ rid, name, who, isStaff, menu, can, payLink, serviceBps }:
   );
 }
 
-function BillPanel({ d, can, busy, payLink, rid, onVoid, onView, onClose, onDone, requests }: { d: Detail; can: Can; busy: boolean; payLink: boolean; rid: string; onVoid: (id: string) => void; onView: (v: "add" | "pay" | "discount" | "move" | "qr") => void; onClose: (force: boolean) => void; onDone: (id: string) => void; requests: { id: string; kind: string }[] }) {
+function BillPanel({ d, can, busy, payLink, rid, onVoid, onView, onClose, onDone, requests }: { d: Detail; can: Can; busy: boolean; payLink: boolean; rid: string; onVoid: (id: string) => void; onView: (v: "add" | "pay" | "discount" | "move" | "qr" | "offers") => void; onClose: (force: boolean) => void; onDone: (id: string) => void; requests: { id: string; kind: string }[] }) {
   const open = d.tab.status === "open";
   void rid;
   return (
@@ -175,6 +176,7 @@ function BillPanel({ d, can, busy, payLink, rid, onVoid, onView, onClose, onDone
           <button type="button" className="btn-secondary btn-sm" onClick={() => onView("add")}>+ Add items</button>
           {can.discount ? <button type="button" className="btn-secondary btn-sm" onClick={() => onView("discount")}>Discount</button> : <span />}
           <button type="button" className="btn-secondary btn-sm" onClick={() => onView("move")}>Move</button>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => onView("offers")}>Loyalty · promo</button>
           <a className="btn-secondary btn-sm" href={`/receipt/${d.tab.id}?k=${d.tab.guestKey}`} target="_blank">Print bill</a>
           {payLink && can.pay ? <button type="button" className="btn-secondary btn-sm" disabled={d.due <= 0} onClick={() => onView("qr")}>Card QR</button> : <span />}
           {d.due > 0 && can.pay ? <button type="button" className="btn-primary btn-sm" onClick={() => onView("pay")}>Pay {fmt(d.due)}</button>
@@ -305,6 +307,59 @@ function DiscountPanel({ d, serviceBps, busy, onSave, onBack }: { d: Detail; ser
         <button type="button" className="btn-ghost flex-1" disabled={busy} onClick={() => onSave({ amount: 0, reason: "", serviceWaived: false })}>Remove discount</button>
         <button type="button" className="btn-primary flex-1" disabled={busy} onClick={() => onSave(kind === "pct" ? { pct: parseFloat(v) || 0, reason, serviceWaived: waive } : { amount: parseMoney(v) ?? 0, reason, serviceWaived: waive })}>Apply</button>
       </div>
+    </div>
+  );
+}
+
+type OfferInfo = { loyalty: { enabled: boolean; rewardPoints: number; rewardValue: number; pointsPerQar: number }; phone: string | null; member: { name: string | null; points: number; visits: number } | null; rewardPoints: number; reason: string | null };
+
+function OffersPanel({ rid, d, can, busy, onAction, onBack }: { rid: string; d: Detail; can: Can; busy: boolean; onAction: (b: Record<string, string>) => Promise<boolean>; onBack: () => void }) {
+  const [info, setInfo] = useState<OfferInfo | null>(null);
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const load = useCallback(() => api(`/api/venue/${rid}/tabs/${d.tab.id}/offer`).then(setInfo).catch(() => {}), [rid, d.tab.id]);
+  useEffect(() => { load(); }, [load, d.totals.discount]);
+  const act = async (b: Record<string, string>) => { if (await onAction(b)) { setCode(""); load(); } };
+  const lo = info?.loyalty;
+  const canReward = !!(lo && info?.member && info.member.points >= lo.rewardPoints && info.rewardPoints === 0);
+  return (
+    <div className="flex-1 space-y-5 overflow-y-auto p-4">
+      <button type="button" onClick={onBack} className="text-sm text-muted">← Back to bill</button>
+      {d.totals.discount > 0 && (
+        <div className="flex items-center justify-between rounded-lg bg-accent-soft p-3 text-sm">
+          <span><b>{d.tab.discountReason?.replace(/ \(.*\)$/, "") || "Discount"}</b> · −{fmt(d.totals.discount)}</span>
+          {can.pay && <button type="button" className="text-xs underline" disabled={busy} onClick={() => act({ action: "clear" })}>Remove</button>}
+        </div>
+      )}
+      <section>
+        <p className="font-semibold">Loyalty</p>
+        {!lo ? <p className="mt-2 text-sm text-muted">Loading…</p> : !lo.enabled ? <p className="mt-2 text-sm text-muted">Loyalty is off. The owner can switch it on under Offers.</p> : info?.phone ? (
+          <div className="mt-2 rounded-lg bg-surface p-3 text-sm">
+            <p><b>{info.member?.name || "Guest"}</b> · <span dir="ltr">{info.phone}</span></p>
+            <p className="mt-1 text-muted">{info.member ? `${info.member.points} points · ${info.member.visits} visits` : "New member: points are added when this bill closes."}</p>
+            {info.rewardPoints > 0 ? <p className="mt-2 font-semibold text-accent-ink">Reward applied: {info.rewardPoints} points will be used.</p>
+              : canReward && can.pay ? <button type="button" className="btn-primary btn-sm mt-3 w-full" disabled={busy} onClick={() => act({ action: "redeem" })}>Use {lo.rewardPoints} points for {fmt(Math.min(lo.rewardValue, d.totals.subtotal))} off</button>
+              : <p className="mt-2 text-xs text-muted">A reward needs {lo.rewardPoints} points ({fmt(lo.rewardValue)} off).</p>}
+          </div>
+        ) : (
+          <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "phone", phone, name }); }}>
+            <input className="input" type="tel" inputMode="tel" placeholder="Guest's mobile number" aria-label="Guest's mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input className="input" placeholder="Name (optional)" aria-label="Guest name" value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="btn-secondary w-full" disabled={busy || !phone.trim()}>Find or add member</button>
+          </form>
+        )}
+      </section>
+      {can.pay && (
+        <section>
+          <p className="font-semibold">Promo code</p>
+          <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); act({ action: "promo", code }); }}>
+            <input className="input" placeholder="e.g. WELCOME10" aria-label="Promo code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+            <button className="btn-secondary shrink-0" disabled={busy || !code.trim()}>Apply</button>
+          </form>
+          <p className="mt-2 text-xs text-muted">One offer per bill: a promo or reward replaces any other discount.</p>
+        </section>
+      )}
     </div>
   );
 }

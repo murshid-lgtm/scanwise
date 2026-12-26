@@ -3,8 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS: [string, string][] = [
-  ["", "Overview"], ["/menu", "Menu"], ["/tables", "Tables & QR"], ["/staff", "Staff"], ["/inventory", "Stock"],
-  ["/expenses", "Expenses"], ["/reports", "Reports"], ["/closes", "Day close"], ["/settings", "Settings"],
+  ["", "Overview"], ["/menu", "Menu"], ["/tables", "Tables & QR"], ["/online", "Online & bookings"], ["/offers", "Offers"], ["/insights", "Insights"],
+  ["/staff", "Staff"], ["/inventory", "Stock"], ["/expenses", "Expenses"], ["/reports", "Reports"], ["/closes", "Day close"], ["/settings", "Settings"],
 ];
 
 export function RestNav({ rid }: { rid: string }) {

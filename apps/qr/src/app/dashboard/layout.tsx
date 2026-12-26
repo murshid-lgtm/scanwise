@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireUser, usage, planOf } from "@core/lib/codes";
+import { usage, planOf } from "@core/lib/codes";
+import { requireWorkspace, claimInvites, myTeams, workspaceLabel } from "@/lib/workspace";
 import { signOut } from "@core/auth";
 import { BRAND } from "@core/lib/brand";
 import { Wordmark } from "@/components/site/SiteChrome";
@@ -18,27 +19,42 @@ function Avatar({ name, image }: { name: string; image?: string | null }) {
 }
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
-  const u = await requireUser();
+  const ws = await requireWorkspace();
+  await claimInvites(ws.me);
+  const teams = await myTeams(ws.me);
+  const u = ws.owner, me = ws.me;
   const used = await usage(u.id);
   const plan = planOf(u);
   const pct = Math.min(100, Math.round((used.dynamic / plan.dynamic) * 100));
-  const name = u.name || u.email?.split("@")[0] || "You";
+  const name = me.name || me.email?.split("@")[0] || "You";
+  const switcher = teams.length > 0 && (
+    <form action="/api/workspace" method="post" className="rounded-lg bg-surface p-2">
+      <label htmlFor="ws" className="block px-1 pb-1 text-xs font-semibold text-muted">Workspace</label>
+      <div className="flex gap-1.5">
+        <select id="ws" name="ownerId" defaultValue={u.id} className="input h-9 min-w-0 flex-1 px-2 text-sm">
+          <option value={me.id}>{workspaceLabel(me)} (mine)</option>
+          {teams.map((t) => <option key={t.ownerId} value={t.ownerId}>{t.name || `${t.ownerName || t.ownerEmail}'s codes`} · {t.role}</option>)}
+        </select>
+        <button className="btn-dark btn-sm h-9 px-3">Go</button>
+      </div>
+    </form>
+  );
 
   const planCard = (
     <div className="ink-sheen relative overflow-hidden rounded-lg p-4 text-white">
       <QrField corner="tr" cols={12} rows={8} seed={3} className="w-2/3 text-white/[.08]" />
-      <p className="relative text-sm text-white/60">{plan.name} plan</p>
+      <p className="relative text-sm text-white/60">{ws.role === "owner" ? `${plan.name} plan` : `${workspaceLabel(u)} · ${plan.name}`}</p>
       <p className="relative mt-1 font-semibold">{used.dynamic} of {plan.dynamic} editable codes</p>
       <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className={`h-full rounded-full ${pct >= 100 ? "bg-danger" : "bg-accent"}`} style={{ width: `${Math.max(pct, 4)}%` }} /></div>
-      {u.plan !== "agency" && <Link href="/dashboard/billing" className="relative mt-3 inline-flex text-sm font-semibold text-accent hover:underline">{pct >= 100 ? "Get more codes" : "See plans"}</Link>}
+      {u.plan !== "agency" && ws.role === "owner" && <Link href="/dashboard/billing" className="relative mt-3 inline-flex text-sm font-semibold text-accent hover:underline">{pct >= 100 ? "Get more codes" : "See plans"}</Link>}
     </div>
   );
   const userBlock = (
     <div className="flex items-center gap-3">
-      <Avatar name={name} image={u.image} />
+      <Avatar name={name} image={me.image} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{name}</p>
-        <p className="truncate text-xs text-muted">{u.email}</p>
+        <p className="truncate text-xs text-muted">{me.email}</p>
       </div>
       <form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}>
         <button aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"><Icon name="out" className="size-[18px]" /></button>
@@ -53,15 +69,15 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-white/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`}><Wordmark /></Link>
         <Link href="/dashboard/new" className="btn-primary btn-sm ml-auto"><Icon name="plus" className="size-4" />New</Link>
-        <MobileNav footer={<div className="space-y-4"><AppSwitcher current="qr" />{planCard}{userBlock}</div>} />
+        <MobileNav footer={<div className="space-y-4">{switcher}<AppSwitcher current="qr" />{planCard}{userBlock}</div>} />
       </header>
 
       <div className="mx-auto flex max-w-[1440px] gap-6 p-3 lg:p-4">
         <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col rounded-xl bg-white p-4 ring-1 ring-border lg:flex">
           <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`} className="px-2 py-1"><Wordmark /></Link>
-          <div className="mt-5"><AppSwitcher current="qr" /></div>
+          <div className="mt-5 space-y-3">{switcher}<AppSwitcher current="qr" /></div>
           <Link href="/dashboard/new" className="btn-primary mt-5 w-full"><Icon name="plus" className="size-4" />New QR code</Link>
-          <div className="mt-6"><DashNav /></div>
+          <div className="mt-6 min-h-0 overflow-y-auto"><DashNav /></div>
           <div className="mt-auto space-y-4">
             {planCard}
             <div className="border-t border-border pt-4">{userBlock}</div>

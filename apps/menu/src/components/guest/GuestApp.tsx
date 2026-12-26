@@ -7,11 +7,11 @@ import { TAG_LABEL, ALLERGENS, type DietTag } from "@/lib/restaurant/constants";
 
 export type GOption = { id: string; name: string; nameAr: string | null; price: number };
 export type GGroup = { id: string; name: string; nameAr: string | null; minSelect: number; maxSelect: number; options: GOption[] };
-export type GItem = { id: string; name: string; nameAr: string | null; description: string | null; descriptionAr: string | null; price: number; image: string | null; tags: string[]; calories: number | null; soldOut: boolean; featured: boolean; groups: GGroup[] };
+export type GItem = { id: string; name: string; nameAr: string | null; description: string | null; descriptionAr: string | null; price: number; image: string | null; tags: string[]; calories: number | null; soldOut: boolean; featured: boolean; groups: GGroup[]; wasPrice?: number | null; offerPct?: number };
 export type GCategory = { id: string; name: string; nameAr: string | null; availableFrom: string | null; availableTo: string | null; availableNow: boolean; items: GItem[] };
-export type GRestaurant = { name: string; nameAr: string | null; tagline: string | null; taglineAr: string | null; logo: string | null; brandColor: string; currency: string; serviceBps: number; taxBps: number; acceptingOrders: boolean };
+export type GRestaurant = { name: string; nameAr: string | null; tagline: string | null; taglineAr: string | null; logo: string | null; brandColor: string; currency: string; serviceBps: number; taxBps: number; acceptingOrders: boolean; loyalty?: { enabled: boolean; rewardPoints: number; rewardValue: number; pointsPerQar: number } };
 type TabItem = { id: string; name: string; nameAr: string | null; qty: number; unitPrice: number; mods: { name: string; nameAr?: string | null }[]; voided: boolean };
-type GTab = { id: string; status: string; key: string; orders: { id: string; number: number; status: string; items: TabItem[] }[]; totals: { subtotal: number; discount: number; service: number; tax: number; total: number }; paid: number; due: number };
+type GTab = { id: string; status: string; key: string; orders: { id: string; number: number; status: string; items: TabItem[] }[]; totals: { subtotal: number; discount: number; service: number; tax: number; total: number }; paid: number; due: number; offer?: string | null; loyalty?: string | null };
 type CartLine = { key: string; itemId: string; qty: number; optionIds: string[]; note?: string; unit: number; name: string; nameAr: string | null; mods: string[] };
 
 const FILTERS: { id: string; en: string; ar: string; test: (i: GItem) => boolean }[] = [
@@ -22,18 +22,31 @@ const FILTERS: { id: string; en: string; ar: string; test: (i: GItem) => boolean
   { id: "nodairy", en: "No dairy", ar: "بدون ألبان", test: (i) => !i.tags.includes("dairy") },
 ];
 
+function Price({ i, money, className = "" }: { i: Pick<GItem, "price" | "wasPrice" | "offerPct">; money: (v: number) => string; className?: string }) {
+  if (!i.wasPrice || i.wasPrice <= i.price) return <span className={className}>{money(i.price)}</span>;
+  return (
+    <span className={`inline-flex flex-wrap items-baseline gap-1.5 ${className}`}>
+      <span>{money(i.price)}</span>
+      <s className="text-xs font-normal text-muted">{money(i.wasPrice)}</s>
+      <span className="chip bg-accent text-ink">−{i.offerPct}%</span>
+    </span>
+  );
+}
+
 function onColor(hex: string) {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#18181b" : "#ffffff";
 }
 
-export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaurant: GRestaurant; menu: GCategory[]; table: { token: string; label: string } | null; initialLang: Lang }) {
+export type GOnline = { slug: string; pickup: boolean; delivery: boolean; deliveryFee: number; minOrder: number; prepMinutes: number; reservations: boolean; open: boolean; hours: string; canPay: boolean };
+
+export function GuestApp({ restaurant: r, menu, table, initialLang, online }: { restaurant: GRestaurant; menu: GCategory[]; table: { token: string; label: string } | null; initialLang: Lang; online?: GOnline }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const L = (k: Key) => t(lang, k);
   const P = (en: string, ar?: string | null) => pick(lang, en, ar);
   const money = (v: number) => fmt(v, r.currency, lang);
-  const storeKey = table ? `sw-cart-${table.token}` : null;
+  const storeKey = table ? `sw-cart-${table.token}` : online ? `sw-cart-o-${online.slug}` : null;
   const [cart, setCart] = useState<CartLine[]>([]);
   const [open, setOpen] = useState<GItem | null>(null);
   const [sheet, setSheet] = useState<"cart" | "bill" | null>(null);
@@ -65,7 +78,7 @@ export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaura
   const shown = useMemo(() => menu.map((c) => ({ ...c, items: c.items.filter((i) => filters.every((f) => FILTERS.find((x) => x.id === f)!.test(i))) })).filter((c) => c.items.length), [menu, filters]);
   const count = cart.reduce((a, l) => a + l.qty, 0);
   const cartTotal = cart.reduce((a, l) => a + l.unit * l.qty, 0);
-  const canOrder = !!table && accepting;
+  const canOrder = (!!table && accepting) || (!!online && online.open && accepting);
 
   function addLine(item: GItem, qty: number, optionIds: string[], note: string) {
     const opts = item.groups.flatMap((g) => g.options).filter((o) => optionIds.includes(o.id));
@@ -105,7 +118,16 @@ export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaura
           </div>
           <button type="button" onClick={() => setLang(lang === "en" ? "ar" : "en")} className="rounded-full bg-surface px-3 py-2 text-sm font-semibold" aria-label={lang === "en" ? "عربي" : "English"}>{lang === "en" ? "عربي" : "EN"}</button>
         </div>
-        {!table && <p className="mt-4 rounded-lg bg-surface p-3 text-sm text-muted">{L("browseOnly")}</p>}
+        {online ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            {online.pickup && <span className="chip bg-surface px-3 py-1.5 text-sm">{L("pickup")}</span>}
+            {online.delivery && <span className="chip bg-surface px-3 py-1.5 text-sm">{L("delivery")} · {money(online.deliveryFee)}</span>}
+            <span className="chip bg-surface px-3 py-1.5 text-sm">{L("readyIn")} {online.prepMinutes} {L("minutes")}</span>
+            {online.minOrder > 0 && <span className="chip bg-surface px-3 py-1.5 text-sm">{L("minOrder")} {money(online.minOrder)}</span>}
+            {online.reservations && <a href={`/o/${online.slug}/book`} className="btn-secondary btn-sm ms-auto">{L("bookTable")}</a>}
+            {!online.open && <p className="w-full rounded-lg bg-[#fff6dd] p-3 text-warning">{L("onlineClosed")} {online.hours}</p>}
+          </div>
+        ) : !table && <p className="mt-4 rounded-lg bg-surface p-3 text-sm text-muted">{L("browseOnly")}</p>}
         {table && !accepting && <p className="mt-4 rounded-lg bg-[#fff6dd] p-3 text-sm text-warning">{L("closed")}</p>}
       </header>
 
@@ -132,7 +154,7 @@ export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaura
               <button key={i.id} type="button" onClick={() => setOpen(i)} className="w-40 shrink-0 snap-start overflow-hidden rounded-xl bg-white text-start ring-1 ring-border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.image ? <img src={i.image} alt="" className="h-28 w-full object-cover" /> : null}
-                <div className="flex h-full flex-col p-3">{!i.image && <span className="mb-2 h-1.5 w-8 rounded-full" style={{ background: brand }} />}<p className="text-sm font-semibold leading-snug">{P(i.name, i.nameAr)}</p>{!i.image && (i.description || i.descriptionAr) && <p className="mt-1 line-clamp-2 text-xs text-muted">{P(i.description ?? "", i.descriptionAr)}</p>}<p className="mt-auto pt-1 text-sm text-muted">{money(i.price)}</p></div>
+                <div className="flex h-full flex-col p-3">{!i.image && <span className="mb-2 h-1.5 w-8 rounded-full" style={{ background: brand }} />}<p className="text-sm font-semibold leading-snug">{P(i.name, i.nameAr)}</p>{!i.image && (i.description || i.descriptionAr) && <p className="mt-1 line-clamp-2 text-xs text-muted">{P(i.description ?? "", i.descriptionAr)}</p>}<p className="mt-auto pt-1 text-sm text-muted"><Price i={i} money={money} /></p></div>
               </button>
             ))}
           </div>
@@ -156,7 +178,7 @@ export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaura
                       <p className="font-semibold">{P(i.name, i.nameAr)}</p>
                       {(i.description || i.descriptionAr) && <p className="mt-1 line-clamp-2 text-sm text-muted">{P(i.description ?? "", i.descriptionAr)}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold">{money(i.price)}</span>
+                        <Price i={i} money={money} className="font-semibold" />
                         {i.soldOut && <span className="chip bg-ink text-white">{L("soldOut")}</span>}
                         {i.tags.filter((x) => !ALLERGENS.includes(x as DietTag)).map((x) => <span key={x} className="chip bg-accent-soft text-accent-ink">{TAG_LABEL[x as DietTag]?.[lang] ?? x}</span>)}
                       </div>
@@ -189,10 +211,21 @@ export function GuestApp({ restaurant: r, menu, table, initialLang }: { restaura
         </div>
       )}
 
+      {online && (count > 0 || online.reservations) && (
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {count > 0 ? (
+            <button type="button" onClick={() => setSheet("cart")} className="flex h-14 w-full items-center justify-between rounded-full px-5 font-semibold shadow-pop" style={{ background: brand, color: ink }}>
+              <span className="flex items-center gap-2"><span className="grid size-7 place-items-center rounded-full bg-black/15 text-sm">{count}</span>{L("checkout")}</span><span>{money(cartTotal)}</span>
+            </button>
+          ) : <a href={`/o/${online.slug}/book`} className="flex h-14 w-full items-center justify-center rounded-full bg-ink px-5 font-semibold text-white shadow-pop">{L("bookTable")}</a>}
+        </div>
+      )}
+
       <AnimatePresence>
+        {sheet === "cart" && online && <CheckoutSheet key="checkout" lang={lang} money={money} cart={cart} setCart={setCart} online={online} onClose={() => setSheet(null)} onDone={() => setCart([])} />}
         {open && <ItemSheet key={open.id} item={open} lang={lang} money={money} canOrder={canOrder && !open.soldOut && !!menu.find((c) => c.items.some((x) => x.id === open.id))?.availableNow} onClose={() => setOpen(null)} onAdd={addLine} />}
         {sheet === "cart" && table && <CartSheet key="cart" lang={lang} money={money} cart={cart} setCart={setCart} token={table.token} onClose={() => setSheet(null)} onSent={(tb, n) => { setCart([]); setTab(tb); setSheet("bill"); setToast(`${L("sent")} · #${n}`); }} />}
-        {sheet === "bill" && table && <BillSheet key="bill" lang={lang} money={money} tab={tab} canPay={canPay} token={table.token} r={r} onClose={() => setSheet(null)} onToast={setToast} />}
+        {sheet === "bill" && table && <BillSheet key="bill" lang={lang} money={money} tab={tab} canPay={canPay} token={table.token} r={r} onClose={() => setSheet(null)} onToast={setToast} onTab={setTab} />}
       </AnimatePresence>
 
       <AnimatePresence>{toast && <motion.p role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-full bg-ink px-5 py-3 text-center text-sm font-semibold text-white shadow-pop">{toast}</motion.p>}</AnimatePresence>
@@ -240,7 +273,7 @@ function ItemSheet({ item, lang, money, canOrder, onClose, onAdd }: { item: GIte
             <button type="button" onClick={onClose} aria-label={L("close")} className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-lg">×</button>
           </div>
           {(item.description || item.descriptionAr) && <p className="mt-2 text-muted">{P(item.description ?? "", item.descriptionAr)}</p>}
-          <p className="mt-2 text-sm text-muted">{money(item.price)}{item.calories ? ` · ${item.calories} ${L("kcal")}` : ""}</p>
+          <p className="mt-2 text-sm text-muted"><Price i={item} money={money} />{item.calories ? ` · ${item.calories} ${L("kcal")}` : ""}</p>
           {allergens.length > 0 && <p className="mt-3 rounded-lg bg-[#fff6dd] p-3 text-sm text-warning">{L("contains")}: {allergens.map((a) => TAG_LABEL[a as DietTag][lang]).join(lang === "ar" ? "، " : ", ")}</p>}
           {item.groups.map((g) => (
             <fieldset key={g.id} className="mt-5">
@@ -322,9 +355,118 @@ function CartSheet({ lang, money, cart, setCart, token, onClose, onSent }: { lan
   );
 }
 
+function CheckoutSheet({ lang, money, cart, setCart, online, onClose, onDone }: { lang: Lang; money: (v: number) => string; cart: CartLine[]; setCart: (f: (c: CartLine[]) => CartLine[]) => void; online: GOnline; onClose: () => void; onDone: () => void }) {
+  const L = (k: Key) => t(lang, k);
+  const [kind, setKind] = useState<"takeaway" | "delivery">(online.pickup ? "takeaway" : "delivery");
+  const [form, setForm] = useState({ name: "", phone: "", address: "", note: "" });
+  const [payNow, setPayNow] = useState(online.canPay);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem("sw-guest") || "{}"); setForm((f) => ({ ...f, name: v.name ?? "", phone: v.phone ?? "", address: v.address ?? "" })); } catch {} }, []);
+  const items = cart.reduce((a, l) => a + l.unit * l.qty, 0);
+  const fee = kind === "delivery" ? online.deliveryFee : 0;
+  const short = items < online.minOrder;
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try { localStorage.setItem("sw-guest", JSON.stringify({ name: form.name, phone: form.phone, address: form.address })); } catch {}
+    const res = await fetch("/api/o/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: online.slug, kind, ...form, payNow, lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, optionIds: l.optionIds, note: l.note })) }) }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : { error: "No connection. Try again." };
+    if (!res?.ok) { setBusy(false); return setErr(j.error ?? "Something went wrong."); }
+    onDone();
+    location.href = j.payUrl || j.track;
+  }
+  return (
+    <Sheet onClose={onClose} label={L("checkout")}>
+      <div className="flex items-center justify-between border-b border-border p-5"><h2 className="display-sm text-2xl">{L("checkout")}</h2><button type="button" onClick={onClose} aria-label={L("close")} className="grid size-9 place-items-center rounded-full bg-surface text-lg">×</button></div>
+      <form onSubmit={send} className="overflow-y-auto p-5">
+        <ul className="divide-y divide-border">
+          {cart.map((l) => (
+            <li key={l.key} className="flex items-center gap-3 py-3">
+              <div className="min-w-0 flex-1"><p className="font-semibold">{pick(lang, l.name, l.nameAr)}</p>{l.mods.length > 0 && <p className="text-sm text-muted">{l.mods.join(" · ")}</p>}<p className="text-sm">{money(l.unit * l.qty)}</p></div>
+              <div className="flex items-center rounded-full bg-surface">
+                <button type="button" aria-label={`− ${l.name}`} className="size-9" onClick={() => setCart((c) => c.flatMap((x) => (x.key === l.key ? (x.qty > 1 ? [{ ...x, qty: x.qty - 1 }] : []) : [x])))}>−</button>
+                <span className="w-6 text-center font-semibold">{l.qty}</span>
+                <button type="button" aria-label={`+ ${l.name}`} className="size-9" onClick={() => setCart((c) => c.map((x) => (x.key === l.key ? { ...x, qty: Math.min(50, x.qty + 1) } : x)))}>+</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {online.pickup && online.delivery && (
+          <div className="mt-4 grid grid-cols-2 gap-2">{(["takeaway", "delivery"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`h-11 rounded-full font-semibold ${kind === k ? "bg-ink text-white" : "bg-surface"}`}>{L(k === "takeaway" ? "pickup" : "delivery")}</button>)}</div>
+        )}
+        <div className="mt-4 space-y-3">
+          <input className="input" required autoComplete="name" placeholder={L("yourName")} aria-label={L("yourName")} value={form.name} onChange={set("name")} />
+          <input className="input" required type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder={L("phonePh")} aria-label={L("phonePh")} value={form.phone} onChange={set("phone")} />
+          {kind === "delivery" && <textarea className="input" required autoComplete="street-address" placeholder={L("address")} aria-label={L("address")} value={form.address} onChange={set("address")} />}
+          <input className="input" placeholder={L("orderNote")} aria-label={L("orderNote")} value={form.note} onChange={set("note")} maxLength={200} />
+        </div>
+        {online.canPay && (
+          <div className="mt-4 grid grid-cols-2 gap-2 text-sm">{[true, false].map((v) => <button key={String(v)} type="button" aria-pressed={payNow === v} onClick={() => setPayNow(v)} className={`h-11 rounded-full font-semibold ${payNow === v ? "bg-ink text-white" : "bg-surface"}`}>{L(v ? "payNow" : "payLater")}</button>)}</div>
+        )}
+        <dl className="mt-5 space-y-1 text-sm">
+          <div className="flex justify-between"><dt>{L("subtotal")}</dt><dd className="tabular-nums">{money(items)}</dd></div>
+          {fee > 0 && <div className="flex justify-between"><dt>{L("deliveryFee")}</dt><dd className="tabular-nums">{money(fee)}</dd></div>}
+        </dl>
+        {short && <p className="mt-3 rounded-lg bg-[#fff6dd] p-3 text-sm text-warning">{L("minOrder")}: {money(online.minOrder)}</p>}
+        {err && <p role="alert" className="mt-3 rounded-lg bg-[#fde8e8] p-3 text-sm text-danger">{err}</p>}
+        <button disabled={busy || !cart.length || short} className="mt-4 flex h-14 w-full items-center justify-between rounded-full px-5 font-semibold disabled:opacity-50" style={{ background: "var(--brand)", color: "var(--on-brand)" }}>
+          <span>{busy ? L("sending") : L("placeOrder")}</span><span>{money(items + fee)}</span>
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
 const STEPS = ["new", "preparing", "ready", "served"];
 
-function BillSheet({ lang, money, tab, canPay, token, r, onClose, onToast }: { lang: Lang; money: (v: number) => string; tab: GTab | null; canPay: boolean; token: string; r: GRestaurant; onClose: () => void; onToast: (s: string) => void }) {
+function OffersBox({ lang, money, tab, token, r, onTab }: { lang: Lang; money: (v: number) => string; tab: GTab; token: string; r: GRestaurant; onTab: (t: GTab) => void }) {
+  const L = (k: Key) => t(lang, k);
+  const [code, setCode] = useState("");
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [points, setPoints] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function send(b: Record<string, string>) {
+    setBusy(true); setErr(null);
+    const res = await fetch("/api/m/offer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, ...b }) }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : { error: "No connection." };
+    setBusy(false);
+    if (!res?.ok) return setErr(j.error ?? "Something went wrong.");
+    if (j.tab) onTab(j.tab);
+    if (typeof j.points === "number") setPoints(j.points);
+    setCode("");
+  }
+  const lo = r.loyalty;
+  return (
+    <div className="mt-6 rounded-xl border border-border p-4">
+      <p className="font-semibold">{L("offers")}</p>
+      {tab.offer ? <p className="mt-2 flex items-center gap-2 text-sm"><span className="chip bg-accent text-ink">{L("offerApplied")}</span>{tab.offer}</p> : (
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) send({ promo: code }); }}>
+          <input className="input h-11" placeholder={L("promo")} aria-label={L("promo")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" />
+          <button className="btn-secondary h-11 shrink-0" disabled={busy || !code.trim()}>{L("apply")}</button>
+        </form>
+      )}
+      {lo?.enabled && (tab.loyalty ? (
+        <p className="mt-3 text-sm text-muted">{L("earning")} <span dir="ltr" className="font-semibold text-ink">{tab.loyalty}</span>{points !== null && <> · {L("youHave")} <b className="text-ink">{points}</b> {L("points")}</>}</p>
+      ) : (
+        <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault(); if (phone.trim()) send({ phone, ...(name.trim() ? { name } : {}) }); }}>
+          <p className="text-sm">{L("joinLoyalty")} <span className="text-muted">· {lo.rewardPoints} {L("points")} = {money(lo.rewardValue)}</span></p>
+          <div className="flex gap-2">
+            <input className="input h-11" type="tel" inputMode="tel" dir="ltr" placeholder={L("phonePh")} aria-label={L("phonePh")} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <button className="btn-secondary h-11 shrink-0" disabled={busy || !phone.trim()}>{L("apply")}</button>
+          </div>
+          <input className="input h-11" placeholder={L("namePh")} aria-label={L("namePh")} value={name} onChange={(e) => setName(e.target.value)} />
+        </form>
+      ))}
+      {err && <p role="alert" className="mt-3 rounded-lg bg-[#fde8e8] p-3 text-sm text-danger">{err}</p>}
+    </div>
+  );
+}
+
+function BillSheet({ lang, money, tab, canPay, token, r, onClose, onToast, onTab }: { lang: Lang; money: (v: number) => string; tab: GTab | null; canPay: boolean; token: string; r: GRestaurant; onClose: () => void; onToast: (s: string) => void; onTab: (t: GTab) => void }) {
   const L = (k: Key) => t(lang, k);
   const [mode, setMode] = useState<"full" | "split" | "custom">("full");
   const [people, setPeople] = useState(2);
@@ -366,7 +508,7 @@ function BillSheet({ lang, money, tab, canPay, token, r, onClose, onToast }: { l
             </ol>
             <dl className="mt-5 space-y-1 text-sm">
               <div className="flex justify-between"><dt>{L("subtotal")}</dt><dd className="tabular-nums">{money(tab.totals.subtotal)}</dd></div>
-              {tab.totals.discount > 0 && <div className="flex justify-between"><dt>{L("discount")}</dt><dd className="tabular-nums">−{money(tab.totals.discount)}</dd></div>}
+              {tab.totals.discount > 0 && <div className="flex justify-between"><dt>{tab.offer || L("discount")}</dt><dd className="tabular-nums">−{money(tab.totals.discount)}</dd></div>}
               {tab.totals.service > 0 && <div className="flex justify-between"><dt>{L("service")} ({r.serviceBps / 100}%)</dt><dd className="tabular-nums">{money(tab.totals.service)}</dd></div>}
               {tab.totals.tax > 0 && <div className="flex justify-between"><dt>{L("tax")}</dt><dd className="tabular-nums">{money(tab.totals.tax)}</dd></div>}
               <div className="flex justify-between border-t border-border pt-2 text-base font-semibold"><dt>{L("total")}</dt><dd className="tabular-nums">{money(tab.totals.total)}</dd></div>
@@ -374,6 +516,7 @@ function BillSheet({ lang, money, tab, canPay, token, r, onClose, onToast }: { l
               {tab.paid > 0 && <div className="flex justify-between font-semibold"><dt>{L("due")}</dt><dd className="tabular-nums">{money(due)}</dd></div>}
             </dl>
 
+            {tab.status === "open" && <OffersBox lang={lang} money={money} tab={tab} token={token} r={r} onTab={onTab} />}
             {due > 0 && canPay && (
               <div className="mt-6 rounded-xl border border-border p-4">
                 <p className="font-semibold">{L("payBill")}</p>

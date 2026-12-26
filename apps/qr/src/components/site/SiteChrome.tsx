@@ -26,7 +26,7 @@ export async function SiteHeader() {
       <div className="flex h-14 items-center gap-6 pl-5 pr-2">
         <Link href="/" aria-label={`${BRAND.name} home`}><Wordmark /></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 text-[15px] md:flex">
-          {[["/#types", "Code types"], ["/#styles", "Designs"], ["/#how", "How it works"], ["/pricing", "Pricing"], ["/#faq", "FAQ"]].map(([h, l]) => (
+          {[["/#types", "Code types"], ["/#styles", "Designs"], ["/#smart", "Smart links"], ["/#teams", "Teams"], ["/pricing", "Pricing"], ["/#faq", "FAQ"]].map(([h, l]) => (
             <Link key={h} href={h} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-surface hover:text-ink">{l}</Link>
           ))}
         </nav>

@@ -1,11 +1,13 @@
-import { requireUser, usage, planOf } from "@core/lib/codes";
+import { usage, planOf } from "@core/lib/codes";
+import { requireWorkspace, can, workspaceLabel } from "@/lib/workspace";
 import { billingEnabled } from "@core/lib/billing";
 import { BillingClient } from "@/components/dash/BillingClient";
 import { PageHeader } from "@core/components/PageHeader";
 import { QrField } from "@/components/site/QrField";
 
 export default async function Billing({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
-  const u = await requireUser();
+  const ws = await requireWorkspace();
+  const u = ws.owner;
   const used = await usage(u.id);
   const plan = planOf(u);
   const { done } = await searchParams;
@@ -32,8 +34,8 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
           <p className="mt-3 text-sm text-muted">Unlimited on every plan</p>
         </div>
       </div>
-      <BillingClient current={u.plan} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId}
-        devSwitch={!billingEnabled && process.env.ALLOW_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"} />
+      {!can.billing(ws.role) ? <p className="rounded-lg bg-surface p-4 text-sm text-muted">You&apos;re working in {workspaceLabel(u)}. Only its owner ({u.email}) can change the plan.</p> : <BillingClient current={u.plan} enabled={billingEnabled} hasCustomer={!!u.stripeCustomerId}
+        devSwitch={!billingEnabled && process.env.ALLOW_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"} />}
     </div>
   );
 }

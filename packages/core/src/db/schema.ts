@@ -23,6 +23,8 @@ export const users = pgTable("user", {
   menuPlanInterval: text("menu_plan_interval"),
   menuPlanPeriodEnd: timestamp("menu_plan_period_end", { withTimezone: true }),
   menuCancelAtPeriodEnd: boolean("menu_cancel_at_period_end").notNull().default(false),
+  /** shown to people invited to this account's ScanWise workspace */
+  workspaceName: text("workspace_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -52,6 +54,12 @@ export const verificationTokens = pgTable("verificationToken", {
   expires: timestamp("expires", { mode: "date" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.identifier, t.token] })]);
 
+export type LinkRule =
+  | { kind: "device"; value: "ios" | "android" | "desktop"; url: string }
+  | { kind: "country"; value: string; url: string }
+  | { kind: "time"; days: number[]; from: string; to: string; url: string };
+export type AbTest = { enabled: boolean; variants: { label: string; url: string; weight: number }[] };
+
 export const codes = pgTable("qr_code", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -63,6 +71,14 @@ export const codes = pgTable("qr_code", {
   design: jsonb("design").notNull().$type<Record<string, unknown>>(),
   status: statusEnum("status").notNull().default("active"),
   readOnly: boolean("read_only").notNull().default(false),
+  /** set when the code was made in a bulk upload */
+  batch: text("batch"),
+  /** custom short domain the printed link uses (null = the default) */
+  domainId: uuid("domain_id"),
+  /** smart redirects for link codes: first matching rule wins, else A/B split, else data.url */
+  rules: jsonb("rules").$type<LinkRule[]>().notNull().default([]),
+  ab: jsonb("ab").$type<AbTest | null>(),
+  createdBy: text("created_by"),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -78,7 +94,30 @@ export const scans = pgTable("scan", {
   os: text("os"),
   country: text("country"),
   isBot: boolean("is_bot").notNull().default(false),
+  /** which rule or A/B variant sent this scan, e.g. "rule:ios", "ab:B" */
+  variant: text("variant"),
 }, (t) => [index("scan_code_at").on(t.codeId, t.at)]);
+
+/** People invited to work in someone's ScanWise account. The account owner is the workspace. */
+export const teamMembers = pgTable("team_member", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull().default("editor"),
+  invitedAt: timestamp("invited_at", { withTimezone: true }).notNull().defaultNow(),
+  joinedAt: timestamp("joined_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("team_owner_email").on(t.ownerId, t.email), index("team_user").on(t.userId)]);
+
+/** A customer's own short domain, e.g. go.brand.com. */
+export const customDomains = pgTable("custom_domain", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  hostname: text("hostname").notNull().unique(),
+  verified: boolean("verified").notNull().default(false),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("domain_owner").on(t.ownerId)]);
 
 export const webhookEvents = pgTable("webhook_event", {
   id: text("id").primaryKey(),
@@ -101,6 +140,13 @@ export const payStatusEnum = pgEnum("pay_status", ["pending", "succeeded", "fail
 export const stockReasonEnum = pgEnum("stock_reason", ["purchase", "sale", "void", "waste", "count", "adjust"]);
 
 export type AccountCodes = { sales: string; service: string; tax: string; tips: string; discounts: string; cash: string; bank: string; card: string; online: string; receivable: string; expenses: Record<string, string> };
+
+/** 1 point per QAR spent (pointsPerQar), rewardPoints buys rewardValue (minor units) off a bill. */
+export type LoyaltySettings = { enabled: boolean; pointsPerQar: number; rewardPoints: number; rewardValue: number };
+export type OnlineSettings = {
+  ordering: boolean; pickup: boolean; delivery: boolean; deliveryFee: number; minOrder: number; prepMinutes: number;
+  reservations: boolean; maxParty: number; openFrom: string; openTo: string;
+};
 
 export const restaurants = pgTable("restaurant", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -128,6 +174,10 @@ export const restaurants = pgTable("restaurant", {
   orderSeq: integer("order_seq").notNull().default(0),
   orderSeqDate: text("order_seq_date"),
   accountCodes: jsonb("account_codes").$type<Partial<AccountCodes>>().notNull().default({}),
+  loyalty: jsonb("loyalty").$type<Partial<LoyaltySettings>>().notNull().default({}),
+  online: jsonb("online").$type<Partial<OnlineSettings>>().notNull().default({}),
+  /** branch that follows another restaurant's menu */
+  menuSourceId: uuid("menu_source_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("restaurant_owner").on(t.ownerId)]);
 
@@ -181,6 +231,8 @@ export const menuItems = pgTable("menu_item", {
   featured: boolean("featured").notNull().default(false),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** for branches: the item in the main restaurant this one copies */
+  sourceItemId: uuid("source_item_id"),
 }, (t) => [index("item_restaurant").on(t.restaurantId), index("item_category").on(t.categoryId)]);
 
 export const modifierGroups = pgTable("modifier_group", {
@@ -229,6 +281,13 @@ export const tabs = pgTable("tab", {
   openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp("closed_at", { withTimezone: true }),
   closeId: uuid("close_id"),
+  loyaltyPhone: text("loyalty_phone"),
+  /** points being spent on this bill (taken when it closes) */
+  rewardPoints: integer("reward_points").notNull().default(0),
+  pointsEarned: integer("points_earned").notNull().default(0),
+  promoId: uuid("promo_id"),
+  deliveryAddress: text("delivery_address"),
+  pickupAt: timestamp("pickup_at", { withTimezone: true }),
 }, (t) => [index("tab_restaurant_status").on(t.restaurantId, t.status), index("tab_table").on(t.tableId, t.status), index("tab_closed").on(t.restaurantId, t.closedAt)]);
 
 /** One round sent to the kitchen. */
@@ -333,6 +392,70 @@ export const stockMoves = pgTable("stock_move", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("stock_item_at").on(t.inventoryItemId, t.createdAt), index("stock_restaurant_at").on(t.restaurantId, t.createdAt)]);
 
+export const loyaltyMembers = pgTable("loyalty_member", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  phone: text("phone").notNull(),
+  name: text("name"),
+  points: integer("points").notNull().default(0),
+  visits: integer("visits").notNull().default(0),
+  spent: integer("spent").notNull().default(0),
+  lastVisit: timestamp("last_visit", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("loyalty_restaurant_phone").on(t.restaurantId, t.phone)]);
+
+export const loyaltyTxns = pgTable("loyalty_txn", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  memberId: uuid("member_id").notNull().references(() => loyaltyMembers.id, { onDelete: "cascade" }),
+  tabId: uuid("tab_id").references(() => tabs.id, { onDelete: "set null" }),
+  points: integer("points").notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("loyaltytxn_member").on(t.memberId, t.createdAt)]);
+
+export const promos = pgTable("promo", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  kind: text("kind").notNull().default("pct"),
+  /** pct: whole percent; amount: minor units */
+  value: integer("value").notNull(),
+  minSpend: integer("min_spend").notNull().default(0),
+  maxUses: integer("max_uses"),
+  uses: integer("uses").notNull().default(0),
+  startsOn: date("starts_on"),
+  endsOn: date("ends_on"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("promo_restaurant_code").on(t.restaurantId, t.code)]);
+
+/** Happy hour: a percentage off chosen categories (or everything) on chosen days and hours. */
+export const priceRules = pgTable("price_rule", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  pctOff: integer("pct_off").notNull(),
+  days: integer("days").array().notNull().default([0, 1, 2, 3, 4, 5, 6]),
+  fromTime: text("from_time").notNull(),
+  toTime: text("to_time").notNull(),
+  categoryIds: uuid("category_ids").array().notNull().default([]),
+  active: boolean("active").notNull().default(true),
+}, (t) => [index("pricerule_restaurant").on(t.restaurantId)]);
+
+export const reservations = pgTable("reservation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  partySize: integer("party_size").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+  note: text("note"),
+  status: text("status").notNull().default("requested"),
+  tableId: uuid("table_id").references(() => diningTables.id, { onDelete: "set null" }),
+  guestKey: text("guest_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("reservation_restaurant_at").on(t.restaurantId, t.at)]);
+
 export type CloseTotals = {
   tabs: number; covers: number; gross: number; discounts: number; net: number; service: number; tax: number; total: number; tips: number;
   byMethod: Record<string, number>; voids: number; voidValue: number; cost: number; expenses: number;
@@ -367,3 +490,9 @@ export type Payment = typeof payments.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;
 export type InventoryItem = typeof inventoryItems.$inferSelect;
 export type DailyClose = typeof dailyCloses.$inferSelect;
+export type LoyaltyMember = typeof loyaltyMembers.$inferSelect;
+export type Promo = typeof promos.$inferSelect;
+export type PriceRule = typeof priceRules.$inferSelect;
+export type Reservation = typeof reservations.$inferSelect;
+export type TeamMember = typeof teamMembers.$inferSelect;
+export type CustomDomain = typeof customDomains.$inferSelect;
