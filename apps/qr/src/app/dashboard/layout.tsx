@@ -2,6 +2,9 @@ import Link from "next/link";
 import { usage, planOf } from "@core/lib/codes";
 import { requireWorkspace, claimInvites, myTeams, workspaceLabel } from "@/lib/workspace";
 import { isAdmin } from "@/lib/admin";
+import { TabBar } from "@core/components/mobile/TabBar";
+import { InstallPrompt } from "@core/components/mobile/InstallPrompt";
+import { ScanwiseMark } from "@core/components/Logos";
 import { signOut } from "@core/auth";
 import { BRAND } from "@core/lib/brand";
 import { Wordmark } from "@/components/site/SiteChrome";
@@ -68,11 +71,11 @@ export default async function DashLayout({ children }: { children: React.ReactNo
     <div className="min-h-dvh bg-surface">
       <TzCookie />
       {/* phone header */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-white/90 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="safe-top sticky top-0 z-30 border-b border-border bg-white/90 backdrop-blur-xl lg:hidden"><div className="flex items-center gap-3 px-4 py-3">
         <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`}><Wordmark /></Link>
-        <Link href="/dashboard/new" className="btn-primary btn-sm ml-auto"><Icon name="plus" className="size-4" />New</Link>
+        <span className="ml-auto" />
         <MobileNav footer={<div className="space-y-4">{switcher}{admin && <Link href="/dashboard/admin" className="btn-secondary btn-sm w-full">Admin: customers and plans</Link>}<AppSwitcher current="qr" />{planCard}{userBlock}</div>} />
-      </header>
+      </div></header>
 
       <div className="mx-auto flex max-w-[1440px] gap-6 p-3 lg:p-4">
         <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col rounded-xl bg-white p-4 ring-1 ring-border lg:flex">
@@ -85,8 +88,15 @@ export default async function DashLayout({ children }: { children: React.ReactNo
             <div className="border-t border-border pt-4">{userBlock}</div>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 py-2 lg:py-4 lg:pr-2">{children}</main>
+        <main className="with-tabbar min-w-0 flex-1 py-2 lg:py-4 lg:pr-2"><InstallPrompt app={BRAND.name} mark={<ScanwiseMark />} />{children}</main>
       </div>
+      <TabBar tabs={[
+        { href: "/dashboard", label: "Codes", icon: "codes", exact: true, match: ["/dashboard/codes"] },
+        { href: "/dashboard/analytics", label: "Scans", icon: "chart" },
+        { href: "/dashboard/new", label: "New QR code", icon: "plus", primary: true },
+        { href: "/dashboard/bulk", label: "Bulk", icon: "grid" },
+        { href: "/dashboard/team", label: "Team", icon: "users", match: ["/dashboard/domains"] },
+      ]} />
     </div>
   );
 }

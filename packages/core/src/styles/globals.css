@@ -28,6 +28,24 @@
 }
 
 html { color: var(--color-ink); background: var(--color-bg); }
+
+/* ── Feel like an app on phones ──
+   no grey flash on tap, no font inflation in landscape, no pull-to-refresh fighting our own scrolling */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+@media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
+/* taps fire at once (no double-tap-zoom wait) and long-press doesn't select a button's label */
+a, button, [role="button"], [role="tab"], [role="radio"], summary, label:has(> input[type="checkbox"]) { touch-action: manipulation; }
+button, [role="button"], [role="tab"], [role="radio"], .chip, .btn, .btn-primary, .btn-secondary, .btn-dark, .btn-ghost, .tabbar a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* iOS zooms into inputs under 16px and never zooms back */
+@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }
+/* press feedback on touch, the moment the finger lands */
+.press { transition: transform 120ms cubic-bezier(.2,.8,.2,1); }
+.press:active { transform: scale(.94); }
+/* room for the bottom tab bar and the home indicator */
+.tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.with-tabbar { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) { .with-tabbar { padding-bottom: 0; } }
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 ::selection { background: var(--color-accent); color: var(--color-ink); }
