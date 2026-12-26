@@ -4,7 +4,7 @@ QR code generator with editable short links, design studio and privacy-friendly 
 
 ## Run locally
 1. Postgres running; copy `.env.example` to `.env` and fill `DATABASE_URL`, `AUTH_SECRET` (`npx auth secret`), `APP_URL=http://localhost:3000`, `ALLOW_DEV_LOGIN=true`.
-2. `npm install && npm run db:migrate && npm run dev`
+2. `npm install && npm run db:migrate && npm run dev:qr`
 3. Tests: `npx playwright test flows` (needs Chrome). Scan check: `npx tsx scripts/scan-check.ts`.
 
 ## Go live (you do the account steps)
@@ -13,15 +13,30 @@ QR code generator with editable short links, design studio and privacy-friendly 
 - Payments: Stripe products for Pro/Business/Agency (monthly + yearly) → the six `STRIPE_PRICE_*` ids, `STRIPE_SECRET_KEY`, webhook to `/api/billing/webhook` (subscription events) → `STRIPE_WEBHOOK_SECRET`.
 - Host on Vercel; never set `ALLOW_DEV_LOGIN` in production.
 
-## Restaurant menu, POS and accounting
+## Two apps: Scanwise and Tablewise
 
-Under **Restaurants** in the dashboard. Code: `src/lib/restaurant/`, `src/app/dashboard/restaurants/`, `src/app/m/` (guest menu), `src/app/venue/` (staff screens), `src/app/api/{m,venue,pay,restaurants}/`. Details: `docs/restaurant.md`.
+This repo holds two products that share one account, one database and one design system:
 
-- Each table gets an editable ScanWise QR code (type `menu`); `/r/<slug>` opens `/m/<restaurant>/t/<table>`. Table codes don't count against the plan's editable codes; plans limit restaurants and tables instead.
-- Guests: Arabic/English menu, allergens and diet filters, add-ons, order to the kitchen, call waiter, see the bill, split it and pay with a tip.
-- Staff (PIN sign-in at `/venue/<restaurant id>`): kitchen display, POS (tables, takeaway, discounts, voids, split payments, cash change, card QR, move table, receipts), end-of-day Z report.
-- Owner: menu builder with choices and recipes, tables and printable table cards, staff and roles, stock with deliveries/waste/counts and average cost, expenses, reports with P&L and food cost, Xero / QuickBooks journal export.
-- Payments: `src/lib/restaurant/pay/` adapters — SkipCash (set the `SKIPCASH_*` keys, webhook `https://YOURDOMAIN/api/pay/webhook/skipcash`, check against their sandbox first) and test payments for development. SADAD is a planned adapter.
-- Tests: `npx playwright test e2e/restaurant.spec.ts` (full loop: setup → guest order → kitchen → split pay → POS → day close → exports).
+| | Scanwise | Tablewise |
+| --- | --- | --- |
+| What | QR codes you can edit after printing, scan analytics | Restaurant QR menu, ordering, kitchen screen, POS, billing and accounting |
+| Code | `apps/qr` | `apps/menu` |
+| Address | qr.mellodeals.com (`APP_URL`) | menu.mellodeals.com (`MENU_APP_URL`) |
+| Dev | `npm run dev:qr:qr` → :3000 | `npm run dev:qr:menu` → :3001 |
+| Plans | `PLANS` in `packages/core/src/lib/plans.ts` | `MENU_PLANS`, same file, billed separately |
+
+Shared code is in `packages/core` (imported as `@core/...`): database schema and client, sign-in, QR rendering, billing, logos and UI pieces.
+
+**How they're linked**
+- One sign-in: users sign in on Scanwise; Tablewise's `/login` hands off there and comes back. The session cookie is set on `AUTH_COOKIE_DOMAIN` (e.g. `.mellodeals.com`) and both apps share `AUTH_SECRET`. On localhost, cookies are shared across ports, so no domain is needed.
+- Table QR codes: Tablewise asks Scanwise for them through `packages/core/src/lib/table-codes.ts`. Each is a normal editable Scanwise code (type `menu`), so it gets Scanwise's designs, short link and scan analytics; scanning `qr…/r/<slug>` redirects to the table's page on Tablewise. In Scanwise they're listed apart from your own codes and don't count towards the editable-code limit.
+- An app switcher in both sidebars; each app links to the other where it matters ("Style in Scanwise", "manage the table in Tablewise").
+- One Stripe customer per user with a subscription per product. The Stripe webhook lives on Scanwise and updates both plans. Tablewise prices: `STRIPE_PRICE_MENU_<STARTER|PRO|GROUP>_<MONTHLY|YEARLY>`.
+
+**Deploying:** two Vercel projects on this repo, root directories `apps/qr` and `apps/menu`. Both need `DATABASE_URL`, `AUTH_SECRET` (the same value), `APP_URL`, `MENU_APP_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_TRUST_HOST=true`. Google sign-in keys are only needed on Scanwise. Run `npm run db:migrate` once (from the repo root) before deploying a release with a new migration.
+
+**Tests:** start both dev servers, then `npx playwright test e2e/restaurant.spec.ts` (full restaurant loop across both apps) and `e2e/flows.spec.ts` (Scanwise).
+
+Restaurant module details: `docs/restaurant.md`.
 
 Planning docs from the Replica skills are in `replica/`.
