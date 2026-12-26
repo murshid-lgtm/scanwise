@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/icons";
 import { BRAND } from "@/lib/brand";
-import { TYPES } from "@/lib/qr/types";
+import { PUBLIC_TYPES } from "@/lib/qr/types";
 import { auth } from "@/auth";
 import { FloatingHeader } from "@/components/motion/FloatingHeader";
 import { QrField } from "@/components/site/QrField";
@@ -69,7 +69,7 @@ export function SiteFooter() {
           <div className="col-span-2 lg:col-span-1">
             <p className="mb-4 font-semibold">Generators</p>
             <ul className={`${col} grid grid-cols-2 gap-x-6 space-y-0 [&>li]:mb-2.5`}>
-              {Object.values(TYPES).map((t) => <li key={t.type}><Link href={`/qr/${t.slug}`} className={link}>{t.label}</Link></li>)}
+              {PUBLIC_TYPES.map((t) => <li key={t.type}><Link href={`/qr/${t.slug}`} className={link}>{t.label}</Link></li>)}
             </ul>
           </div>
           <div>

@@ -25,7 +25,7 @@ export default async function Dashboard() {
     design: c.design as Design, createdAt: c.createdAt.toISOString(), total: counts.get(c.id)?.total ?? 0, recent: counts.get(c.id)?.recent ?? 0,
   }));
   const plan = planOf(u);
-  const editable = rows.filter((r) => r.dynamic).length;
+  const editable = rows.filter((r) => r.dynamic && r.type !== "menu").length;
   const first = (u.name || "").split(" ")[0];
   const top = stats.top[0];
 
@@ -44,7 +44,7 @@ export default async function Dashboard() {
           <div className="rounded-xl bg-white p-5 ring-1 ring-border">
             <p className="text-sm text-muted">Codes</p>
             <p className="display mt-1 text-4xl">{rows.length}</p>
-            <p className="mt-3 text-sm text-muted">{editable} editable · {rows.length - editable} static</p>
+            <p className="mt-3 text-sm text-muted">{rows.filter((r) => r.dynamic).length} editable · {rows.filter((r) => !r.dynamic).length} static</p>
           </div>
           <div className="rounded-xl bg-white p-5 ring-1 ring-border">
             <p className="text-sm text-muted">Editable codes on {plan.name}</p>

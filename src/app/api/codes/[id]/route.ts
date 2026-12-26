@@ -24,6 +24,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { name, data, design, status } = p.data;
   if ((data || design) && c.readOnly)
     return NextResponse.json({ error: "This code is read-only on your current plan. Upgrade to edit it — it keeps working either way." }, { status: 403 });
+  if (data && c.type === "menu") return NextResponse.json({ error: "Table menu codes always open their table's menu. Change the table under Restaurants." }, { status: 400 });
   if (data && !c.dynamic) return NextResponse.json({ error: "Static codes can't change their content: it's printed in the image." }, { status: 400 });
   const nextData = (data ?? c.data) as QrData;
   const nextDesign = design ? cleanDesign(design) : (c.design as never);

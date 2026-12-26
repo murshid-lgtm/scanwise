@@ -8,7 +8,7 @@ export default async function NewCode({ searchParams }: { searchParams: Promise<
   const used = await usage(u.id);
   const plan = planOf(u);
   const t = (await searchParams).type;
-  const initialType = QR_TYPES.includes(t as QrType) ? (t as QrType) : undefined;
+  const initialType = (QR_TYPES as readonly string[]).includes(t ?? "") ? (t as QrType) : undefined;
   const base = process.env.NEXT_PUBLIC_SHORT_HOST ? `https://${process.env.NEXT_PUBLIC_SHORT_HOST}/` : `${appUrl()}/r/`;
   return (
     <div>

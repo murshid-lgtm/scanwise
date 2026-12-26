@@ -89,7 +89,7 @@ export function checkCode(type: QrType, dynamic: boolean, data: QrData, design: 
 
 export async function usage(userId: string) {
   const rows = await db.select({ dynamic: codes.dynamic, n: count() }).from(codes)
-    .where(and(eq(codes.userId, userId), ne(codes.status, "deleted"))).groupBy(codes.dynamic);
+    .where(and(eq(codes.userId, userId), ne(codes.status, "deleted"), ne(codes.type, "menu"))).groupBy(codes.dynamic);
   return { dynamic: rows.find((r) => r.dynamic)?.n ?? 0, static: rows.find((r) => !r.dynamic)?.n ?? 0 };
 }
 
@@ -115,7 +115,7 @@ export async function getOwnedCode(userId: string, id: string): Promise<Code | n
 export async function applyPlanLimits(userId: string, plan: PlanId) {
   const limit = PLANS[plan].dynamic;
   const list = await db.select({ id: codes.id }).from(codes)
-    .where(and(eq(codes.userId, userId), eq(codes.dynamic, true), ne(codes.status, "deleted"))).orderBy(asc(codes.createdAt));
+    .where(and(eq(codes.userId, userId), eq(codes.dynamic, true), ne(codes.status, "deleted"), ne(codes.type, "menu"))).orderBy(asc(codes.createdAt));
   for (let i = 0; i < list.length; i++) await db.update(codes).set({ readOnly: i >= limit }).where(eq(codes.id, list[i].id));
 }
 
