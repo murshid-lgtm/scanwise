@@ -1,7 +1,9 @@
 import { menuUrl } from "@core/lib/apps";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
-import { db, codes, scans } from "@core/db";
+import { db, codes, scans, customDomains } from "@core/db";
+import { pickDestination } from "@/lib/smart";
+import { ownHosts } from "@/lib/domains";
 import { redirectTarget, TYPES, mailtoLink, smsLink, type QrData } from "@core/lib/qr/types";
 import { scanFromRequest } from "@/lib/scan";
 import { BRAND } from "@core/lib/brand";
@@ -27,10 +29,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (c.status === "paused")
     return page("Code inactive", `<h1>This code is switched off</h1><p>The owner has paused this QR code for now. Try again later.</p>`);
 
-  const scan = scanFromRequest(req);
-  after(() => db.insert(scans).values({ codeId: c.id, ...scan }).catch(() => {}));
+  // on a customer's own domain, only that customer's codes answer
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase().split(":")[0];
+  if (host && !ownHosts().some((h) => h.split(":")[0] === host) && !/^(localhost|127\.0\.0\.1)$|\.vercel\.app$/.test(host)) {
+    const [dom] = await db.select().from(customDomains).where(eq(customDomains.hostname, host));
+    if (!dom || !dom.verified || dom.ownerId !== c.userId) return page("Not found", `<h1>Nothing here</h1><p>This link doesn't exist.</p>`, 404);
+  }
 
+  const scan = scanFromRequest(req);
   const d = c.data as QrData;
+  let smart: { url: string; variant: string | null } | null = null;
+  if (c.type === "url" && (c.rules.length || c.ab?.enabled)) smart = pickDestination(String(redirectTarget(c.type, d) ?? ""), c.rules, c.ab ?? null, scan);
+  after(() => db.insert(scans).values({ codeId: c.id, ...scan, variant: smart?.variant ?? null }).catch(() => {}));
+  if (smart?.url) return new Response(null, { status: 302, headers: { Location: smart.url, ...NO_STORE } });
+
   if (c.type === "menu" && typeof d.path === "string" && d.path.startsWith("/m/"))
     // table codes belong to Tablewise: send the guest to that table's menu there
     return new Response(null, { status: 302, headers: { Location: `${menuUrl()}${d.path}`, ...NO_STORE } });

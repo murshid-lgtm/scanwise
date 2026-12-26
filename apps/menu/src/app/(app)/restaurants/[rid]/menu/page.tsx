@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { and, eq, ne } from "drizzle-orm";
+import { db, restaurants } from "@core/db";
+import { syncMenuAction, unlinkMenuAction } from "../../branch-actions";
 import { requireOwnedRestaurant } from "@/lib/restaurant/access";
 import { loadMenu } from "@/lib/restaurant/menu";
 import { recipeCosts } from "@/lib/restaurant/ordering";
@@ -17,6 +20,8 @@ export default async function MenuPage({ params, searchParams }: { params: Promi
   const menu = await loadMenu(rid, r.timezone, { all: true });
   const costs = await recipeCosts(menu.flatMap((c) => c.items.map((i) => i.id)));
   const base = `/restaurants/${rid}/menu`;
+  const others = await db.select({ id: restaurants.id, name: restaurants.name }).from(restaurants).where(and(eq(restaurants.ownerId, r.ownerId), ne(restaurants.id, rid)));
+  const source = others.find((o) => o.id === r.menuSourceId);
 
   return (
     <div>
@@ -25,6 +30,19 @@ export default async function MenuPage({ params, searchParams }: { params: Promi
         <p className="max-w-xl text-sm text-muted">Sections appear in this order on the guest menu. Give a section hours (e.g. Breakfast 07:00–12:00) and guests can only order it then. Changes show on every table immediately — no reprinting.</p>
         {menu.length === 0 && <form action={loadDemoMenuAction.bind(null, rid)}><Submit className="btn-secondary btn-sm">Add a sample menu</Submit></form>}
       </div>
+
+      {others.length > 0 && (
+        <form action={syncMenuAction.bind(null, rid)} className="mb-5 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 ring-1 ring-border">
+          <div className="min-w-0 flex-1 basis-64">
+            <p className="font-semibold">{source ? `Follows ${source.name}'s menu` : "Share a menu between branches"}</p>
+            <p className="text-sm text-muted">{source ? "Sync to bring in new dishes, photos, descriptions and add-ons. This branch keeps its own prices unless you tick the box." : "Copy dishes, sections and add-ons from another of your restaurants, then sync any time it changes."}</p>
+          </div>
+          <select name="sourceId" defaultValue={source?.id ?? others[0].id} aria-label="Copy from" className="input h-10 w-auto">{others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+          <label className="flex h-10 items-center gap-2 text-sm"><input type="checkbox" name="prices" className="accent-ink" />Also copy prices</label>
+          <Submit className="btn-dark btn-sm h-10">{source ? "Sync now" : "Copy menu"}</Submit>
+          {source && <button formAction={unlinkMenuAction.bind(null, rid)} className="btn-ghost btn-sm h-10">Stop following</button>}
+        </form>
+      )}
 
       <div className="space-y-5">
         {menu.map((c, ci) => (

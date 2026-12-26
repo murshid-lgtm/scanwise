@@ -1,2 +1,8 @@
 @import "../../../../packages/core/src/styles/globals.css";
 @source "../../../../packages/core/src";
+
+/* Landing: one load moment. The phone rises, then the ticket it created drops in beside it. */
+@keyframes tw-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes tw-drop { from { opacity: 0; transform: translateY(-18px) rotate(8deg); } to { opacity: 1; transform: rotate(0); } }
+.tw-rise { animation: tw-rise .7s cubic-bezier(.2,.8,.2,1) both; }
+.tw-drop { animation: tw-drop .6s cubic-bezier(.2,.8,.2,1) .65s both; }

@@ -31,7 +31,9 @@ export function newSlug() {
 export function appUrl() {
   return (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 }
-export function shortUrl(slug: string) {
+/** Printed link for a code. A verified custom domain (go.brand.com/AbC123) wins over the default. */
+export function shortUrl(slug: string, customHost?: string | null) {
+  if (customHost) return `https://${customHost}/${slug}`;
   const host = process.env.NEXT_PUBLIC_SHORT_HOST;
   return host ? `https://${host}/${slug}` : `${appUrl()}/r/${slug}`;
 }

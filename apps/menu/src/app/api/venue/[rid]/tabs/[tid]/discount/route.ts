@@ -9,6 +9,6 @@ export const POST = venueRoute(CAN.discount, async (a, p, req) => {
   if (d.tab.status !== "open") return Response.json({ error: "This bill is closed." }, { status: 400 });
   const sub = d.totals.subtotal;
   const amount = typeof b.pct === "number" ? Math.round((sub * Math.min(100, Math.max(0, b.pct))) / 100) : Math.max(0, Math.min(sub, Math.round(b.amount ?? 0)));
-  await db.update(tabs).set({ discount: amount, discountReason: amount ? `${(b.reason || "Discount").slice(0, 60)} (${a.name})` : null, serviceWaived: !!b.serviceWaived }).where(eq(tabs.id, d.tab.id));
+  await db.update(tabs).set({ discount: amount, discountReason: amount ? `${(b.reason || "Discount").slice(0, 60)} (${a.name})` : null, serviceWaived: !!b.serviceWaived, promoId: null, rewardPoints: 0 }).where(eq(tabs.id, d.tab.id));
   return Response.json({ ok: true });
 });

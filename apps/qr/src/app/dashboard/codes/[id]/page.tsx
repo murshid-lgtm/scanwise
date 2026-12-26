@@ -3,7 +3,11 @@ import { MENU_BRAND } from "@core/lib/brand";
 import { menuUrl } from "@core/lib/apps";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser, getOwnedCode, shortUrl, usage, planOf, appUrl } from "@core/lib/codes";
+import { getOwnedCode, shortUrl, usage, planOf, appUrl } from "@core/lib/codes";
+import { requireWorkspace, can } from "@/lib/workspace";
+import { domainMap, verifiedDomains } from "@/lib/domains";
+import { SmartLinks } from "@/components/dash/SmartLinks";
+import { variantCounts } from "@/lib/smart";
 import { getStats, parseRange } from "@/lib/analytics";
 import { Studio } from "@/components/qr/Studio";
 import { StatsView } from "@/components/dash/Charts";
@@ -16,7 +20,8 @@ import { TYPES, staticPayload, summary, type QrData } from "@core/lib/qr/types";
 import type { Design } from "@core/lib/qr/render";
 
 export default async function CodePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; range?: string; created?: string }> }) {
-  const u = await requireUser();
+  const ws = await requireWorkspace();
+  const u = ws.owner;
   const { id } = await params;
   const sp = await searchParams;
   const c = await getOwnedCode(u.id, id);
@@ -27,7 +32,9 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const used = await usage(u.id);
   const base = `/dashboard/codes/${c.id}`;
   const data = c.data as QrData;
-  const link = c.slug ? shortUrl(c.slug) : null;
+  const hosts = await domainMap(u.id);
+  const link = c.slug ? shortUrl(c.slug, hosts.get(c.domainId ?? "")) : null;
+  const editable = can.edit(ws.role);
   const status = c.status as "active" | "paused";
 
   return (
@@ -46,7 +53,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
           {c.type === "menu" && <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-sm"><TablewiseMark className="size-4" />A {MENU_BRAND.name} table code. Style it here; <a href={`${menuUrl()}/restaurants`} className="font-semibold underline">manage the table in {MENU_BRAND.name}</a>.</p>}
           {link && <div className="mt-3"><CopyChip value={link} /></div>}
         </div>
-        <CodeActions id={c.id} dynamic={c.dynamic} status={status} name={c.name} />
+        {editable && <CodeActions id={c.id} dynamic={c.dynamic} status={status} name={c.name} />}
       </div>
 
       {sp.created && <p role="status" className="mb-4 flex items-center gap-3 rounded-lg bg-accent-soft p-4 text-sm"><span className="grid size-7 place-items-center rounded-full bg-accent"><Icon name="check" className="size-4" /></span>Your code is ready. Download it on the right{c.dynamic ? ", and change where it goes any time." : "."}</p>}
@@ -61,12 +68,18 @@ export default async function CodePage({ params, searchParams }: { params: Promi
           {tab === "stats" && <RangeTabs value={range} base={`${base}?tab=stats`} />}
         </div>
       )}
-      {tab === "stats" ? <StatsView s={await getStats(u.id, range, c.id)} /> : (
+      {!editable && <p role="status" className="mb-4 rounded-lg bg-surface p-4 text-sm text-muted">You can view this code and its scans. Ask an admin of this workspace for edit access.</p>}
+      {tab === "stats" ? <StatsView s={await getStats(u.id, range, c.id)} /> : !editable ? null : (
         <Studio
           key={c.updatedAt.toISOString()}
           shortBase={`${appUrl()}/r/`} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name}
           existing={{ id: c.id, name: c.name, type: c.type, dynamic: c.dynamic, data, design: c.design as Design, shortUrl: link, readOnly: c.readOnly, status }}
         />
+      )}
+      {c.dynamic && c.type === "url" && (
+        <SmartLinks id={c.id} canEdit={editable && !c.readOnly} plan={{ name: plan.name, rules: u.plan !== "free", ab: plan.ab }}
+          rules={c.rules} ab={c.ab ?? null} variants={tab === "stats" ? await variantCounts(c.id) : null}
+          domains={(await verifiedDomains(u.id)).map((d) => ({ id: d.id, hostname: d.hostname }))} domainId={c.domainId} defaultHost={new URL(appUrl()).host} />
       )}
     </div>
   );

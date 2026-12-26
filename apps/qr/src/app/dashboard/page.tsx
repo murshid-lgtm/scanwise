@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { requireUser, listCodes, shortUrl, planOf } from "@core/lib/codes";
+import { listCodes, shortUrl, planOf } from "@core/lib/codes";
+import { requireWorkspace } from "@/lib/workspace";
+import { domainMap } from "@/lib/domains";
 import { getStats, scanCounts } from "@/lib/analytics";
 import { CodeList, type Row } from "@/components/dash/CodeList";
 import { PageHeader } from "@core/components/PageHeader";
@@ -20,12 +22,13 @@ function Spark({ days }: { days: { n: number }[] }) {
 }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const u = await requireUser();
+  const ws = await requireWorkspace();
+  const u = ws.owner;
   const tablesView = (await searchParams).view === "tables";
-  const [list, counts, stats] = await Promise.all([listCodes(u.id), scanCounts(u.id), getStats(u.id, "30d")]);
+  const [list, counts, stats, hosts] = await Promise.all([listCodes(u.id), scanCounts(u.id), getStats(u.id, "30d"), domainMap(u.id)]);
   const all: Row[] = list.map((c) => ({
     id: c.id, name: c.name, type: c.type, dynamic: c.dynamic, status: c.status as Row["status"], readOnly: c.readOnly,
-    summary: summary(c.type, c.data as QrData), payload: c.dynamic && c.slug ? shortUrl(c.slug) : staticPayload(c.type, c.data as QrData),
+    summary: summary(c.type, c.data as QrData), payload: c.dynamic && c.slug ? shortUrl(c.slug, hosts.get(c.domainId ?? "")) : staticPayload(c.type, c.data as QrData),
     design: c.design as Design, createdAt: c.createdAt.toISOString(), total: counts.get(c.id)?.total ?? 0, recent: counts.get(c.id)?.recent ?? 0,
   }));
   // Tablewise table codes live in Scanwise (designs, scans) but are kept apart from your own codes

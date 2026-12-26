@@ -8,6 +8,9 @@ import { Icon, type IconName } from "@core/components/icons";
 const LINKS: [string, string, IconName][] = [
   ["/dashboard", "My codes", "codes"],
   ["/dashboard/analytics", "Analytics", "chart"],
+  ["/dashboard/bulk", "Bulk create", "grid"],
+  ["/dashboard/team", "Team", "users"],
+  ["/dashboard/domains", "Domains", "link"],
   ["/dashboard/billing", "Plan & billing", "card"],
   ["/dashboard/settings", "Settings", "gear"],
 ];

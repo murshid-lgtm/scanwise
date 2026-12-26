@@ -17,7 +17,9 @@ export const lineSchema = z.object({
 });
 export type LineInput = z.infer<typeof lineSchema>;
 
-export class OrderError extends Error {}
+export { OrderError } from "./errors";
+import { OrderError } from "./errors";
+import { activeRules, offerPct, offerName, discounted, promoById, promoAmount, settleOffers } from "./offers";
 
 export const newKey = (n = 18) => randomBytes(n).toString("base64url");
 
@@ -43,6 +45,7 @@ export async function priceLines(r: Restaurant, lines: LineInput[], byStaff: boo
   const gids = groups.map((g) => g.id);
   const opts = gids.length ? await db.select().from(modifierOptions).where(inArray(modifierOptions.groupId, gids)) : [];
   const costs = await recipeCosts(ids);
+  const rules = await activeRules(r.id);
   const now = localParts(new Date(), r.timezone).time;
 
   return lines.map((l) => {
@@ -61,7 +64,9 @@ export async function priceLines(r: Restaurant, lines: LineInput[], byStaff: boo
     }
     const known = new Set(opts.filter((o) => groups.some((g) => g.id === o.groupId && g.itemId === item.id)).map((o) => o.id));
     if (l.optionIds.some((id) => !known.has(id))) throw new OrderError("One of the options isn't available any more. Please refresh.");
-    return { menuItemId: item.id, name: item.name, nameAr: item.nameAr, unitPrice: item.price + extra, qty: l.qty, mods, note: l.note || null, unitCost: costs.get(item.id) ?? 0 };
+    const pct = offerPct(rules, cat.id, r.timezone);
+    if (pct) mods.unshift({ group: "Offer", name: `${offerName(rules, pct)} −${pct}%`, nameAr: `عرض −${pct}%`, price: discounted(item.price, pct) - item.price });
+    return { menuItemId: item.id, name: item.name, nameAr: item.nameAr, unitPrice: discounted(item.price, pct) + extra, qty: l.qty, mods, note: l.note || null, unitCost: costs.get(item.id) ?? 0 };
   });
 }
 
@@ -110,7 +115,7 @@ async function moveStock(tx: Tx, rid: string, lines: { menuItemId: string | null
 
 export async function placeOrder(r: Restaurant, tab: Tab, lines: LineInput[], o: { source: "guest" | "staff" | string; staffId?: string | null; note?: string | null }) {
   if (tab.status !== "open") throw new OrderError("This bill is already closed.");
-  const priced = await priceLines(r, lines, o.source !== "guest");
+  const priced = await priceLines(r, lines, o.source !== "guest" && o.source !== "online");
   return db.transaction(async (tx) => {
     const number = await nextOrderNumber(tx, r);
     const [ord] = await tx.insert(orders).values({ restaurantId: r.id, tabId: tab.id, number, source: o.source, staffId: o.staffId ?? null, note: o.note || null }).returning();
@@ -140,7 +145,13 @@ export async function tabDetail(tabId: string) {
   const ords = await db.select().from(orders).where(eq(orders.tabId, tab.id)).orderBy(asc(orders.createdAt));
   const items = await db.select().from(orderItems).where(eq(orderItems.tabId, tab.id));
   const pays = await db.select().from(payments).where(eq(payments.tabId, tab.id)).orderBy(asc(payments.createdAt));
-  const totals = computeTotals(items, { discount: tab.discount, serviceBps: r.serviceBps, taxBps: r.taxBps, serviceWaived: tab.serviceWaived });
+  // a percentage promo follows the bill as more is ordered
+  let discount = tab.discount;
+  if (tab.promoId && tab.status === "open") {
+    const p = await promoById(tab.promoId);
+    if (p) discount = promoAmount(p, items.filter((i) => !i.voided).reduce((a, i) => a + i.unitPrice * i.qty, 0));
+  }
+  const totals = computeTotals(items, { discount, serviceBps: r.serviceBps, taxBps: r.taxBps, serviceWaived: tab.serviceWaived });
   const paid = pays.filter((p) => p.status === "succeeded").reduce((a, p) => a + p.amount, 0);
   const tips = pays.filter((p) => p.status === "succeeded").reduce((a, p) => a + p.tip, 0);
   const shown = tab.status === "closed" && tab.total !== null ? { ...totals, subtotal: tab.subtotal!, service: tab.serviceCharge!, tax: tab.tax!, total: tab.total } : totals;
@@ -161,10 +172,15 @@ export async function closeTab(tabId: string, staffId: string | null, opts: { fo
       const [row] = await tx.update(restaurants).set({ invoiceSeq: sql`${restaurants.invoiceSeq} + 1` }).where(eq(restaurants.id, d.restaurant.id)).returning({ n: restaurants.invoiceSeq });
       invoiceNo = row.n;
     }
-    const [t] = await tx.update(tabs).set({
-      status: isEmpty ? "void" : "closed", subtotal: d.totals.subtotal, serviceCharge: d.totals.service, tax: d.totals.tax, total: d.totals.total,
+    let [t] = await tx.update(tabs).set({
+      status: isEmpty ? "void" : "closed", subtotal: d.totals.subtotal, discount: d.totals.discount, serviceCharge: d.totals.service, tax: d.totals.tax, total: d.totals.total,
       invoiceNo, closedAt: new Date(), closedBy: staffId,
     }).where(and(eq(tabs.id, tabId), eq(tabs.status, "open"))).returning();
+    // only the call that actually closed the bill moves points
+    if (t && !isEmpty) {
+      const earned = await settleOffers(tx, d.restaurant, d.tab, d.totals.net);
+      if (earned) [t] = await tx.update(tabs).set({ pointsEarned: earned }).where(eq(tabs.id, tabId)).returning();
+    }
     await tx.update(orders).set({ status: "served", updatedAt: new Date() }).where(and(eq(orders.tabId, tabId), inArray(orders.status, ["new", "preparing", "ready"])));
     return t;
   });

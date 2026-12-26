@@ -1,10 +1,14 @@
 import { Studio } from "@/components/qr/Studio";
 import { PageHeader } from "@core/components/PageHeader";
-import { requireUser, usage, planOf, appUrl } from "@core/lib/codes";
+import { usage, planOf, appUrl } from "@core/lib/codes";
+import { redirect } from "next/navigation";
+import { requireWorkspace, can } from "@/lib/workspace";
 import { QR_TYPES, type QrType } from "@core/lib/qr/types";
 
 export default async function NewCode({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const u = await requireUser();
+  const ws = await requireWorkspace();
+  if (!can.edit(ws.role)) redirect("/dashboard");
+  const u = ws.owner;
   const used = await usage(u.id);
   const plan = planOf(u);
   const t = (await searchParams).type;

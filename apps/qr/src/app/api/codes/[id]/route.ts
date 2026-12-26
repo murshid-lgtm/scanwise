@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, codes } from "@core/db";
-import { checkCode, cleanDesign, currentUser, designSchema, getOwnedCode } from "@core/lib/codes";
+import { checkCode, cleanDesign, designSchema, getOwnedCode } from "@core/lib/codes";
+import { currentWorkspace, can } from "@/lib/workspace";
 import type { QrData } from "@core/lib/qr/types";
 
 const patch = z.object({
@@ -15,9 +16,10 @@ const patch = z.object({
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, { params }: Ctx) {
-  const u = await currentUser();
-  if (!u) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const c = await getOwnedCode(u.id, (await params).id);
+  const ws = await currentWorkspace();
+  if (!ws) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  if (!can.edit(ws.role)) return NextResponse.json({ error: "Your role in this workspace can't change codes." }, { status: 403 });
+  const c = await getOwnedCode(ws.owner.id, (await params).id);
   if (!c) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const p = patch.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Invalid input." }, { status: 400 });
@@ -41,9 +43,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
 /** Soft delete: keeps the row so the slug is never reissued and scanners see a "deleted" page. Content and design are wiped. */
 export async function DELETE(_req: Request, { params }: Ctx) {
-  const u = await currentUser();
-  if (!u) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const c = await getOwnedCode(u.id, (await params).id);
+  const ws = await currentWorkspace();
+  if (!ws) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  if (!can.edit(ws.role)) return NextResponse.json({ error: "Your role in this workspace can't change codes." }, { status: 403 });
+  const c = await getOwnedCode(ws.owner.id, (await params).id);
   if (!c) return NextResponse.json({ error: "Not found." }, { status: 404 });
   await db.update(codes).set({ status: "deleted", deletedAt: new Date(), data: {}, design: {}, name: "deleted", updatedAt: new Date() }).where(eq(codes.id, c.id));
   return NextResponse.json({ ok: true });

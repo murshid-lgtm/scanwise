@@ -1,19 +1,26 @@
+/** All plan prices are in Qatari riyals (QAR). Paying yearly saves 20%. */
+export const CURRENCY = "QAR";
+export const YEARLY_DISCOUNT = 0.2;
+const yearly = (monthly: number) => Math.round(monthly * 12 * (1 - YEARLY_DISCOUNT) * 100) / 100;
+/** "QAR 59" / "QAR 47.20" */
+export const qar = (v: number) => `QAR ${v % 1 ? v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString("en")}`;
+
 export type PlanId = "free" | "pro" | "business" | "agency";
-export const PLANS: Record<PlanId, { name: string; monthly: number; yearly: number; dynamic: number; blurb: string; features: string[] }> = {
-  free: { name: "Free", monthly: 0, yearly: 0, dynamic: 3, blurb: "For trying it on one menu or flyer.", features: ["3 editable codes", "Unlimited static codes", "All designs, logo and frames", "Scan analytics (30 days)", "PNG and SVG downloads"] },
-  pro: { name: "Starter", monthly: 7, yearly: 60, dynamic: 25, blurb: "For a small business with a few campaigns.", features: ["25 editable codes", "Full analytics history", "Everything in Free"] },
-  business: { name: "Growth", monthly: 19, yearly: 180, dynamic: 100, blurb: "For shops and teams printing at scale.", features: ["100 editable codes", "Priority email support", "Everything in Starter"] },
-  agency: { name: "Scale", monthly: 49, yearly: 468, dynamic: 1000, blurb: "For agencies running codes for clients.", features: ["1,000 editable codes", "Everything in Growth"] },
+export const PLANS: Record<PlanId, { name: string; monthly: number; yearly: number; dynamic: number; seats: number; domains: number; ab: boolean; blurb: string; features: string[] }> = {
+  free: { name: "Free", monthly: 0, yearly: 0, dynamic: 3, seats: 1, domains: 0, ab: false, blurb: "For trying it on one menu or flyer.", features: ["3 editable codes", "Unlimited static codes", "All designs, logo and frames", "Scan analytics (30 days)", "PNG and SVG downloads"] },
+  pro: { name: "Starter", monthly: 59, yearly: yearly(59), dynamic: 25, seats: 1, domains: 0, ab: false, blurb: "For a small business with a few campaigns.", features: ["25 editable codes", "Full analytics history", "Smart links: by device, country and time", "Bulk create from a spreadsheet"] },
+  business: { name: "Growth", monthly: 129, yearly: yearly(129), dynamic: 100, seats: 5, domains: 1, ab: true, blurb: "For shops and teams printing at scale.", features: ["100 editable codes", "A/B tests on links", "Team of up to 5", "Your own short domain", "Everything in Starter"] },
+  agency: { name: "Scale", monthly: 199, yearly: yearly(199), dynamic: 1000, seats: 1000, domains: 5, ab: true, blurb: "For agencies running codes for clients.", features: ["1,000 editable codes", "Unlimited team members", "Up to 5 short domains", "Priority support", "Everything in Growth"] },
 };
 export const STATIC_CAP = 1000;
 
-/* Tablewise (restaurant menu) plans — billed separately from Scanwise. Prices in USD, per month. */
+/* Tablewise (restaurant menu) plans — billed separately from Scanwise. Every Tablewise account also has ScanWise Free. */
 export type MenuPlanId = "free" | "starter" | "pro" | "group";
 export const MENU_PLAN_IDS: MenuPlanId[] = ["free", "starter", "pro", "group"];
 export const MENU_PLANS: Record<MenuPlanId, { name: string; monthly: number; yearly: number; restaurants: number; tables: number; blurb: string; features: string[] }> = {
-  free: { name: "Free", monthly: 0, yearly: 0, restaurants: 1, tables: 6, blurb: "Try table ordering in one small place.", features: ["1 restaurant, 6 tables", "Arabic and English QR menu", "Guest ordering and kitchen screen", "POS, bills and day close"] },
-  starter: { name: "Starter", monthly: 29, yearly: 290, restaurants: 1, tables: 30, blurb: "For a café or restaurant.", features: ["1 restaurant, 30 tables", "Pay at the table", "Stock, recipes and food cost", "Reports and Xero / QuickBooks export"] },
-  pro: { name: "Pro", monthly: 59, yearly: 590, restaurants: 3, tables: 100, blurb: "For busy places and small groups.", features: ["3 restaurants, 100 tables each", "Everything in Starter", "Priority support"] },
-  group: { name: "Group", monthly: 149, yearly: 1490, restaurants: 20, tables: 1000, blurb: "For restaurant groups.", features: ["20 restaurants", "Everything in Pro", "Help setting up"] },
+  free: { name: "Free", monthly: 0, yearly: 0, restaurants: 1, tables: 6, blurb: "Try table ordering in one small place.", features: ["1 restaurant, 6 tables", "Arabic and English QR menu", "Guest ordering and kitchen screen", "POS, bills and day close", "ScanWise Free included"] },
+  starter: { name: "Starter", monthly: 99, yearly: yearly(99), restaurants: 1, tables: 30, blurb: "For a café or a single restaurant.", features: ["1 restaurant, 30 tables", "Pay at the table and online ordering", "Loyalty points, promo codes, happy hour", "Stock, recipes and food cost", "ScanWise Free included"] },
+  pro: { name: "Growth", monthly: 199, yearly: yearly(199), restaurants: 3, tables: 100, blurb: "For busy places and growing brands.", features: ["3 restaurants, 100 tables each", "Table reservations", "Smart insights and menu suggestions", "Shared menu across branches", "Everything in Starter"] },
+  group: { name: "Scale", monthly: 299, yearly: yearly(299), restaurants: 20, tables: 1000, blurb: "For restaurant groups and franchises.", features: ["Up to 20 restaurants", "Group reports across every branch", "Xero / QuickBooks export", "Priority support and help setting up", "Everything in Growth"] },
 };
 export const menuPlanOf = (u: { menuPlan?: string | null }) => MENU_PLANS[(u.menuPlan as MenuPlanId) in MENU_PLANS ? (u.menuPlan as MenuPlanId) : "free"];
