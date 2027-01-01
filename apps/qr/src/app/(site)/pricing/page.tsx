@@ -9,7 +9,7 @@ const BILLING_FAQ: [string, string][] = [
   ["Is it per user or per code?", "Per plan. Team seats are included: Growth has 5 people, Scale has no limit. Static codes are always free."],
   ["What currency do you charge in?", "Qatari riyals (QAR). For now you upgrade by sending us a WhatsApp message from the plan you pick, and pay by bank transfer or cash."],
   ["I use Tablewise. Do I need a ScanWise plan too?", "No. Every Tablewise account includes ScanWise Free, and your table codes never count towards your ScanWise limit."],
-  ["Can I pay yearly?", "Yes. Paying yearly gives you 2 months free: you pay for 10 months and get 12."],
+  ["Can I pay yearly?", "Yes. Paying yearly gives you at least 2 months free: Starter is QAR 49 a month instead of 59, billed QAR 588 once a year."],
   ["How do I cancel?", "From Plan & billing, in two clicks. You keep your plan until the end of the period you paid for."],
 ];
 
