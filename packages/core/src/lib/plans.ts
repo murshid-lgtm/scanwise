@@ -1,7 +1,10 @@
-/** All plan prices are in Qatari riyals (QAR). Paying yearly gives 2 months free: 10 months for 12. */
+/**
+ * All plan prices are in Qatari riyals (QAR). Paying yearly gives at least 2 months free: the monthly price
+ * of 10 months spread over 12, rounded down to a whole riyal (59 → 49 a month, 588 a year).
+ */
 export const CURRENCY = "QAR";
 export const YEARLY_LABEL = "Yearly, 2 months free";
-const yearly = (monthly: number) => monthly * 10;
+const yearly = (monthly: number) => Math.floor((monthly * 10) / 12) * 12;
 /** "QAR 59" / "QAR 47.20" */
 export const qar = (v: number) => `QAR ${v % 1 ? v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString("en")}`;
 
