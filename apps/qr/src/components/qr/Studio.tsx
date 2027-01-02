@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { takeDraft } from "./draft";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QR_TYPES, TYPES, defaultData, staticPayload, validate, type QrData, type QrType } from "@core/lib/qr/types";
@@ -34,6 +35,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName, initialType
   const [dynamicPref, setDynamic] = useState(existing?.dynamic ?? dynamicLeft > 0);
   const [design, setDesign] = useState<Design>({ ...DEFAULT_DESIGN, ...(existing ? existing.design : brandKit ?? {}) });
   const [kitSaved, setKitSaved] = useState(false);
+  // arriving from the public generator after sign-in: bring back what they typed
+  useEffect(() => {
+    if (existing || !initialType || !new URLSearchParams(location.search).has("draft")) return;
+    const d = takeDraft(initialType);
+    if (d) setDataByType((m) => ({ ...m, [initialType]: { ...defaultData(initialType), ...d } }));
+  }, [existing, initialType]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);

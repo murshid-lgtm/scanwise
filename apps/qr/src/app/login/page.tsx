@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { auth, signIn, providersAvailable } from "@core/auth";
 import { Wordmark } from "@/components/site/SiteChrome";
 import { BRAND, MENU_BRAND } from "@core/lib/brand";
@@ -11,10 +12,13 @@ export const metadata = { title: "Sign in" };
 // a path on Scanwise, or a full URL on Tablewise (one sign-in for both apps)
 const safeNext = (n?: string) => (n && ((n.startsWith("/") && !n.startsWith("//")) || isOurUrl(n)) ? n : "/dashboard");
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
-  const { next, error } = await searchParams;
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; reset?: string }> }) {
+  const { next, error, reset } = await searchParams;
   const to = safeNext(next);
   if ((await auth())?.user) redirect(to);
+  // a sign-in cookie is there but it can't be read: clear it once, so signing in works again
+  const stale = (await cookies()).getAll().some((c) => /authjs\.session-token/.test(c.name));
+  if (stale && !reset) redirect(`/api/session-reset?next=${encodeURIComponent(to)}`);
   const forMenu = to.startsWith(menuUrl());
   return (
     <main className="grid min-h-dvh place-items-center bg-accent p-5">
