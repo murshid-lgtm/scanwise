@@ -235,3 +235,37 @@ test("U6 feedback after paying, WhatsApp log, Arabic staff screens and kitchen t
   await page.goto(`${MENU}/venue/${rid}/ticket/${o.id}`);
   await expect(page.getByText(`#${o.number}`)).toBeVisible();
 });
+
+test("U7 no account: link in bio and PDF on the website lead to a free account with the details kept", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Bio" }).first().click();
+  await page.getByLabel("Title").first().fill("Karak Corner");
+  await page.getByLabel(/Links/).first().fill("Menu | https://example.com/menu");
+  await expect(page.getByRole("figure", { name: "Preview of the page people see" }).getByText("Karak Corner")).toBeVisible();
+  await page.getByRole("button", { name: "Create this code free" }).click();
+  await page.waitForURL(/\/login/);
+  const email = `pub${Date.now()}@test.dev`;
+  await page.getByPlaceholder("you@example.com").fill(email);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/dashboard\/new\?type=bio/);
+  await expect(page.getByLabel("Title")).toHaveValue("Karak Corner");
+  await page.getByRole("button", { name: "Create QR code" }).click();
+  await page.waitForURL(/\/dashboard\/codes\/[0-9a-f-]{36}/);
+
+  // PDF type page on the website
+  await page.context().clearCookies();
+  await page.goto("/qr/pdf");
+  await expect(page.getByRole("button", { name: "Create this code free" })).toBeVisible();
+  await expect(page.getByText("What people see when they scan")).toBeVisible();
+});
+
+test("U8 an unreadable old sign-in cookie is cleared, and signing in works", async ({ page, context }) => {
+  await context.addCookies([{ name: "authjs.session-token", value: "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..stale.cookie.value", domain: "localhost", path: "/" }]);
+  await page.goto("/dashboard");
+  await page.waitForURL(/\/login\?reset=1/);
+  expect((await context.cookies()).some((c) => c.name === "authjs.session-token" && c.value.includes("stale"))).toBe(false);
+  await page.getByPlaceholder("you@example.com").fill(`stale${Date.now()}@test.dev`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((u) => u.pathname.startsWith("/dashboard"));
+  await expect(page.getByRole("link", { name: "My codes" }).first()).toBeVisible();
+});
