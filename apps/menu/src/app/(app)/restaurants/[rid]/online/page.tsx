@@ -18,7 +18,7 @@ const NEXT: Record<string, [string, string][]> = {
 };
 const LABEL: Record<string, string> = { requested: "New", confirmed: "Confirmed", seated: "Seated", cancelled: "Cancelled", no_show: "No-show" };
 
-export default async function Online({ params, searchParams }: { params: Promise<{ rid: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function Online({ params, searchParams }: { params: Promise<{ rid: string }>; searchParams: Promise<{ ok?: string; error?: string; wa?: string }> }) {
   const { rid } = await params;
   const sp = await searchParams;
   const { restaurant: r } = await requireOwnedRestaurant(rid);
@@ -36,6 +36,7 @@ export default async function Online({ params, searchParams }: { params: Promise
   return (
     <div className="space-y-6">
       <Flash ok={sp.ok} error={sp.error} />
+      {sp.wa?.startsWith("https://wa.me/") && <a href={sp.wa} target="_blank" rel="noopener" className="btn-primary">Send the confirmation on WhatsApp</a>}
       <section className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <form action={saveOnlineAction.bind(null, rid)} className="space-y-5 rounded-xl bg-white p-5 ring-1 ring-border">
           <div><h2 className="display-sm text-2xl">Your own ordering page</h2><p className="mt-1 text-sm text-muted">Take pickup and delivery orders and table bookings from your Instagram bio, Google profile or WhatsApp, with no commission. Orders go straight to the kitchen screen and the POS.</p></div>

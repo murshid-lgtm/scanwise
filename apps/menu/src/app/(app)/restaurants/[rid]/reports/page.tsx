@@ -107,6 +107,21 @@ export default async function Reports({ params, searchParams }: { params: Promis
         </section>
       </div>
 
+      {rep.channels.length > 0 && (
+        <section className="overflow-x-auto rounded-xl bg-white ring-1 ring-border" aria-label="Sales by channel">
+          <p className="p-5 pb-2 font-semibold">Sales by channel</p>
+          <table className="w-full text-sm">
+            <thead className="text-muted"><tr className="border-b border-border"><th className="px-5 py-2 text-start font-medium">Channel</th><th className="px-3 py-2 text-end font-medium">Bills</th><th className="px-3 py-2 text-end font-medium">Net sales</th><th className="px-3 py-2 text-end font-medium">App commission</th><th className="px-5 py-2 text-end font-medium">You keep</th></tr></thead>
+            <tbody className="divide-y divide-border">
+              {rep.channels.map((c) => (
+                <tr key={c.key}><td className="px-5 py-2">{c.label}</td><td className="px-3 py-2 text-end tabular-nums">{c.bills}</td><td className="px-3 py-2 text-end tabular-nums">{fmt(c.net)}</td>
+                  <td className="px-3 py-2 text-end tabular-nums text-muted">{c.commission ? `−${fmt(c.commission)} (${c.commissionPct}%)` : "–"}</td><td className="px-5 py-2 text-end font-semibold tabular-nums">{fmt(c.kept)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="overflow-x-auto rounded-xl bg-white ring-1 ring-border">
         <p className="p-5 pb-3 font-semibold">Menu performance</p>
         <table className="w-full text-sm">

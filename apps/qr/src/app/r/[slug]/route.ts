@@ -1,7 +1,9 @@
 import { menuUrl } from "@core/lib/apps";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
-import { db, codes, scans, customDomains } from "@core/db";
+import { db, codes, scans, customDomains, users } from "@core/db";
+import { trackingOf, withUtm, sendScanEvents } from "@/lib/tracking";
+import { isPageType } from "@core/lib/qr/types";
 import { pickDestination } from "@/lib/smart";
 import { ownHosts } from "@/lib/domains";
 import { redirectTarget, TYPES, mailtoLink, smsLink, type QrData } from "@core/lib/qr/types";
@@ -37,17 +39,36 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   }
 
   const scan = scanFromRequest(req);
+  const ua = req.headers.get("user-agent") ?? "";
   const d = c.data as QrData;
+  const [owner] = await db.select({ tracking: users.tracking }).from(users).where(eq(users.id, c.userId));
+  const t = trackingOf(owner?.tracking);
+  const log = (variant: string | null) => after(async () => {
+    await db.insert(scans).values({ codeId: c.id, ...scan, variant }).catch(() => {});
+    await sendScanEvents(t, c, scan, ua, variant).catch(() => {});
+  });
+  const go = (url: string) => new Response(null, { status: 302, headers: { Location: withUtm(url, c.name, t), ...NO_STORE } });
+
+  // the campaign is over: the fallback page, or a short note
+  if (c.expiresAt && c.expiresAt.getTime() <= Date.now()) {
+    log("expired");
+    if (c.expiredUrl) return go(c.expiredUrl);
+    return page("Offer ended", `<h1>This offer has ended</h1><p>Thanks for scanning. This QR code was for a campaign that's now over.</p>`);
+  }
+
+  // pages we host (link in bio, business card, PDF, Google review)
+  if (isPageType(c.type)) { log(null); return new Response(null, { status: 302, headers: { Location: `/p/${slug}`, ...NO_STORE } }); }
+
   let smart: { url: string; variant: string | null } | null = null;
   if (c.type === "url" && (c.rules.length || c.ab?.enabled)) smart = pickDestination(String(redirectTarget(c.type, d) ?? ""), c.rules, c.ab ?? null, scan);
-  after(() => db.insert(scans).values({ codeId: c.id, ...scan, variant: smart?.variant ?? null }).catch(() => {}));
-  if (smart?.url) return new Response(null, { status: 302, headers: { Location: smart.url, ...NO_STORE } });
+  log(smart?.variant ?? null);
+  if (smart?.url) return go(smart.url);
 
   if (c.type === "menu" && typeof d.path === "string" && d.path.startsWith("/m/"))
     // table codes belong to Tablewise: send the guest to that table's menu there
     return new Response(null, { status: 302, headers: { Location: `${menuUrl()}${d.path}`, ...NO_STORE } });
   const target = redirectTarget(c.type, d);
-  if (target) return new Response(null, { status: 302, headers: { Location: target, ...NO_STORE } });
+  if (target) return c.type === "url" ? go(target) : new Response(null, { status: 302, headers: { Location: target, ...NO_STORE } });
 
   switch (c.type) {
     case "text":

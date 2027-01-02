@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, codes, users, type Code } from "@core/db";
 import { auth } from "@core/auth";
 import { redirect } from "next/navigation";
-import { QR_TYPES, TYPES, validate, normaliseUrl, type QrType, type QrData } from "@core/lib/qr/types";
+import { QR_TYPES, TYPES, validate, normaliseUrl, bioLinks, type QrType, type QrData } from "@core/lib/qr/types";
 import { PATTERNS, CORNERS, FRAMES, checkDesign, DEFAULT_DESIGN, type Design } from "@core/lib/qr/render";
 import { PLANS, STATIC_CAP, type PlanId } from "@core/lib/plans";
 
@@ -67,6 +67,8 @@ export const codeInput = z.object({
   dynamic: z.boolean(),
   data: z.record(z.string(), z.union([z.string().max(2000), z.boolean()])),
   design: designSchema,
+  /** PDF codes: the file as a data URL (checked and stored apart from the code) */
+  file: z.object({ name: z.string().max(200), data: z.string().max(4_300_000) }).optional(),
 });
 
 export function cleanDesign(d: z.infer<typeof designSchema>): Design {
@@ -80,8 +82,11 @@ export function checkCode(type: QrType, dynamic: boolean, data: QrData, design: 
   const v = validate(type, data);
   if (v) return v;
   if (dynamic && !TYPES[type].canBeDynamic) return `${TYPES[type].label} codes can only be static.`;
-  if (type === "url") {
-    const d = checkDestination(String(data.url ?? ""));
+  if (!dynamic && TYPES[type].page) return `${TYPES[type].label} codes are always editable: they open a page we host.`;
+  const urls = type === "url" ? [String(data.url ?? "")] : type === "review" ? [String(data.googleUrl ?? "")]
+    : type === "bio" ? bioLinks(data).map((l) => l.url ?? "") : type === "card" ? [data.website, data.linkedin].filter(Boolean).map(String) : [];
+  for (const u of urls) {
+    const d = checkDestination(u);
     if (d) return d;
   }
   const c = checkDesign(design);

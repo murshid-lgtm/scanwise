@@ -8,6 +8,10 @@ import {
 } from "@core/db";
 import { computeTotals } from "./money";
 import { businessDate, inWindow, localParts } from "./time";
+import { sendWaLater, WA_TEXT } from "./whatsapp";
+import { extrasOf } from "./extras";
+import { menuUrl } from "@core/lib/apps";
+import { loyaltyMembers } from "@core/db";
 
 export const lineSchema = z.object({
   itemId: z.string().uuid(),
@@ -75,8 +79,9 @@ export async function openTabFor(tableId: string) {
   return t ?? null;
 }
 
-export async function createTab(r: Restaurant, o: { tableId?: string | null; kind?: Tab["kind"]; channel?: string; staffId?: string | null; customerName?: string | null; customerPhone?: string | null; covers?: number | null }) {
+export async function createTab(r: Restaurant, o: { tableId?: string | null; kind?: Tab["kind"]; channel?: string; staffId?: string | null; customerName?: string | null; customerPhone?: string | null; covers?: number | null; deliveryApp?: string | null; externalRef?: string | null }) {
   const [t] = await db.insert(tabs).values({
+    deliveryApp: o.deliveryApp ?? null, externalRef: o.externalRef ?? null,
     restaurantId: r.id, tableId: o.tableId ?? null, kind: o.kind ?? (o.tableId ? "dine_in" : "takeaway"), channel: o.channel ?? "qr",
     guestKey: newKey(), openedBy: o.staffId ?? null, customerName: o.customerName ?? null, customerPhone: o.customerPhone ?? null, covers: o.covers ?? null,
   }).returning();
@@ -113,12 +118,18 @@ async function moveStock(tx: Tx, rid: string, lines: { menuItemId: string | null
   }
 }
 
-export async function placeOrder(r: Restaurant, tab: Tab, lines: LineInput[], o: { source: "guest" | "staff" | string; staffId?: string | null; note?: string | null }) {
+export async function placeOrder(r: Restaurant, tab: Tab, lines: LineInput[], o: { source: "guest" | "staff" | string; staffId?: string | null; note?: string | null; clientKey?: string | null }) {
+  // an offline till replays its queue: the same key means the order is already in
+  if (o.clientKey) {
+    const [dup] = await db.select().from(orders).where(eq(orders.clientKey, o.clientKey));
+    if (dup && dup.restaurantId === r.id) return dup;
+    if (dup) throw new OrderError("That order key is already used.");
+  }
   if (tab.status !== "open") throw new OrderError("This bill is already closed.");
   const priced = await priceLines(r, lines, o.source !== "guest" && o.source !== "online");
   return db.transaction(async (tx) => {
     const number = await nextOrderNumber(tx, r);
-    const [ord] = await tx.insert(orders).values({ restaurantId: r.id, tabId: tab.id, number, source: o.source, staffId: o.staffId ?? null, note: o.note || null }).returning();
+    const [ord] = await tx.insert(orders).values({ restaurantId: r.id, tabId: tab.id, number, source: o.source, staffId: o.staffId ?? null, note: o.note || null, clientKey: o.clientKey || null }).returning();
     await tx.insert(orderItems).values(priced.map((p) => ({ ...p, orderId: ord.id, tabId: tab.id })));
     await moveStock(tx, r.id, priced, -1, `Order #${number}`);
     return ord;
@@ -165,7 +176,7 @@ export async function closeTab(tabId: string, staffId: string | null, opts: { fo
   if (!d) throw new OrderError("Bill not found.");
   if (d.tab.status !== "open") return d.tab;
   if (d.due > 0 && !opts.force) throw new OrderError(`QAR ${(d.due / 100).toFixed(2)} is still unpaid.`);
-  return db.transaction(async (tx) => {
+  const closed = await db.transaction(async (tx) => {
     const isEmpty = d.totals.subtotal === 0 && d.paid === 0;
     let invoiceNo: number | null = null;
     if (!isEmpty) {
@@ -184,6 +195,12 @@ export async function closeTab(tabId: string, staffId: string | null, opts: { fo
     await tx.update(orders).set({ status: "served", updatedAt: new Date() }).where(and(eq(orders.tabId, tabId), inArray(orders.status, ["new", "preparing", "ready"])));
     return t;
   });
+  // thank-you message with the points, the receipt and the rating link
+  if (closed?.pointsEarned && closed.loyaltyPhone && extrasOf(d.restaurant).waPoints) {
+    const [m] = await db.select().from(loyaltyMembers).where(and(eq(loyaltyMembers.restaurantId, d.restaurant.id), eq(loyaltyMembers.phone, closed.loyaltyPhone)));
+    sendWaLater(d.restaurant, closed.loyaltyPhone, "points", WA_TEXT.points(d.restaurant, { earned: closed.pointsEarned, total: m?.points ?? closed.pointsEarned, receipt: `${menuUrl()}/receipt/${closed.id}?k=${closed.guestKey}` }));
+  }
+  return closed;
 }
 
 /** After a successful payment: close the bill when it's fully paid. */

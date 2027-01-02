@@ -1,5 +1,8 @@
 // QR content types: form fields, validation, and how each encodes.
-export const QR_TYPES = ["url", "text", "wifi", "whatsapp", "email", "phone", "sms", "maps", "vcard"] as const;
+export const QR_TYPES = ["url", "text", "wifi", "whatsapp", "email", "phone", "sms", "maps", "vcard", "bio", "card", "pdf", "review"] as const;
+/** Types that open a page we host at /p/<slug>: always editable, never static. */
+export const PAGE_TYPES = ["bio", "card", "pdf", "review"] as const;
+export const isPageType = (t: string) => (PAGE_TYPES as readonly string[]).includes(t);
 /** "menu" codes are made by the restaurant module (one per table), never from the generator. */
 export type QrType = (typeof QR_TYPES)[number] | "menu";
 export type QrData = Record<string, string | boolean | undefined>;
@@ -7,7 +10,7 @@ export type QrData = Record<string, string | boolean | undefined>;
 export type Field = {
   key: string;
   label: string;
-  kind?: "text" | "textarea" | "url" | "tel" | "email" | "select" | "checkbox" | "password";
+  kind?: "text" | "textarea" | "url" | "tel" | "email" | "select" | "checkbox" | "password" | "file";
   placeholder?: string;
   hint?: string;
   options?: { value: string; label: string }[];
@@ -24,6 +27,8 @@ export type TypeDef = {
   canBeDynamic: boolean;
   /** Dynamic codes of these types redirect straight to a link; others open a one-button page. */
   redirects: boolean;
+  /** a page we host: must be an editable code */
+  page?: boolean;
   fields: Field[];
 };
 
@@ -104,6 +109,51 @@ export const TYPES: Record<QrType, TypeDef> = {
       { key: "note", label: "Note", kind: "textarea", optional: true },
     ],
   },
+  bio: {
+    type: "bio", label: "Link in bio", short: "Bio", slug: "link-in-bio", canBeDynamic: true, redirects: false, page: true,
+    blurb: "A page with all your links: menu, Instagram, WhatsApp, delivery apps. No website needed.",
+    fields: [
+      { key: "title", label: "Title", placeholder: "Karak House" },
+      { key: "about", label: "Short intro", kind: "textarea", optional: true, placeholder: "Karak, sandwiches and desserts in West Bay." },
+      { key: "links", label: "Links, one per line: label | link", kind: "textarea", placeholder: "Our menu | karakhouse.qa/menu\nInstagram | instagram.com/karakhouse\nOrder on Talabat | talabat.com/qatar/karak-house" },
+      { key: "whatsapp", label: "WhatsApp number", kind: "tel", optional: true, half: true, placeholder: "+974 5555 1234" },
+      { key: "instagram", label: "Instagram username", optional: true, half: true, placeholder: "karakhouse" },
+      { key: "color", label: "Page colour", kind: "select", options: [{ value: "#c8f031", label: "Lime" }, { value: "#18181b", label: "Black" }, { value: "#1d4ed8", label: "Blue" }, { value: "#047857", label: "Green" }, { value: "#b91c1c", label: "Red" }, { value: "#7c3aed", label: "Purple" }], optional: true },
+    ],
+  },
+  card: {
+    type: "card", label: "Business card", short: "Card", slug: "digital-business-card", canBeDynamic: true, redirects: false, page: true,
+    blurb: "A digital business card: tap to call, WhatsApp, email or save the contact.",
+    fields: [
+      { key: "name", label: "Full name", half: true, placeholder: "Sara Al-Kuwari" },
+      { key: "title", label: "Job title", half: true, optional: true, placeholder: "Sales manager" },
+      { key: "company", label: "Company", half: true, optional: true },
+      { key: "mobile", label: "Mobile", kind: "tel", half: true, optional: true, placeholder: "+974 5555 1234" },
+      { key: "whatsapp", label: "WhatsApp", kind: "tel", half: true, optional: true },
+      { key: "email", label: "Email", kind: "email", half: true, optional: true },
+      { key: "website", label: "Website", kind: "url", half: true, optional: true },
+      { key: "linkedin", label: "LinkedIn profile link", kind: "url", half: true, optional: true },
+      { key: "address", label: "Address", optional: true, placeholder: "Tower 3, West Bay, Doha" },
+      { key: "about", label: "About", kind: "textarea", optional: true },
+    ],
+  },
+  pdf: {
+    type: "pdf", label: "PDF", short: "PDF", slug: "pdf", canBeDynamic: true, redirects: false, page: true,
+    blurb: "Opens a PDF: a menu, brochure, price list or catalogue. Replace the file any time.",
+    fields: [
+      { key: "title", label: "Title", placeholder: "Winter menu" },
+      { key: "file", label: "PDF file", kind: "file", hint: "Up to 3 MB. Upload a new file later and the same code opens it." },
+    ],
+  },
+  review: {
+    type: "review", label: "Google review", short: "Review", slug: "google-review", canBeDynamic: true, redirects: false, page: true,
+    blurb: "Asks for a star rating. Happy customers go to your Google review page; the rest tell you privately.",
+    fields: [
+      { key: "business", label: "Business name", placeholder: "Karak House" },
+      { key: "googleUrl", label: "Your Google review link", kind: "url", placeholder: "g.page/r/…/review", hint: "In Google Business Profile: Ask for reviews → copy the link." },
+      { key: "question", label: "Question", optional: true, placeholder: "How was your visit today?" },
+    ],
+  },
   menu: {
     type: "menu", label: "Tablewise table", short: "Table", slug: "restaurant-menu", canBeDynamic: true, redirects: true,
     blurb: "Opens a table's Tablewise menu so guests can order and pay.",
@@ -160,6 +210,21 @@ export function validate(type: QrType, d: QrData): string | null {
       return s(d.firstName) || s(d.lastName) || s(d.org) ? null : "Add at least a name or a company.";
     case "menu":
       return s(d.path) ? null : "This menu code has no table.";
+    case "bio": {
+      if (!s(d.title)) return "Give the page a title.";
+      const bad = bioLinks(d).find((l) => !l.url);
+      if (!bioLinks(d).length) return "Add at least one link, like: Our menu | yoursite.com/menu";
+      return bad ? `Check this link: ${bad.label}` : null;
+    }
+    case "card":
+      if (!s(d.name)) return "Enter a name.";
+      return s(d.mobile) || s(d.email) || s(d.whatsapp) || s(d.website) ? null : "Add at least one way to reach you.";
+    case "pdf":
+      if (!s(d.title)) return "Give the PDF a title.";
+      return s(d.file) || s(d.fileName) ? null : "Choose a PDF file.";
+    case "review":
+      if (!s(d.business)) return "Enter the business name.";
+      return normaliseUrl(s(d.googleUrl)) ? null : "Paste your Google review link.";
   }
 }
 
@@ -203,6 +268,16 @@ export function vcardText(d: QrData) {
   return L.join("\r\n");
 }
 
+/** "Label | link" lines from a link-in-bio page. */
+export function bioLinks(d: QrData) {
+  return s(d.links).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 20).map((l) => {
+    const i = l.lastIndexOf("|");
+    const label = (i > 0 ? l.slice(0, i) : l).trim().slice(0, 60);
+    const url = normaliseUrl(i > 0 ? l.slice(i + 1) : l);
+    return { label: label || url || "", url };
+  });
+}
+
 /** What a static code holds: the content itself, read by the phone with no server involved. */
 export function staticPayload(type: QrType, d: QrData): string {
   switch (type) {
@@ -219,6 +294,7 @@ export function staticPayload(type: QrType, d: QrData): string {
     case "maps": return mapsLink(d);
     case "vcard": return vcardText(d);
     case "menu": return s(d.path);
+    default: return "";
   }
 }
 
@@ -241,9 +317,13 @@ export function summary(type: QrType, d: QrData): string {
     case "maps": return s(d.query);
     case "vcard": return [s(d.firstName), s(d.lastName)].filter(Boolean).join(" ") || s(d.org);
     case "menu": return s(d.label) || "Table menu";
+    case "bio": return `${s(d.title)} · ${bioLinks(d).length} links`;
+    case "card": return [s(d.name), s(d.company)].filter(Boolean).join(", ");
+    case "pdf": return `${s(d.title)}${s(d.fileName) ? ` · ${s(d.fileName)}` : ""}`;
+    case "review": return s(d.business);
   }
 }
 
 export function defaultData(type: QrType): QrData {
-  return type === "wifi" ? { security: "WPA" } : {};
+  return type === "wifi" ? { security: "WPA" } : type === "bio" ? { color: "#c8f031" } : {};
 }

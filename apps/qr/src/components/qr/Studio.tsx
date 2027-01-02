@@ -21,23 +21,27 @@ type Props = {
   shortBase: string; // e.g. https://app/r/
   dynamicLeft: number;
   planName: string;
+  /** the owner's saved brand kit: new codes start from it */
+  brandKit?: Partial<Design> | null;
 };
 
-export function Studio({ existing, shortBase, dynamicLeft, planName, initialType }: Props) {
+export function Studio({ existing, shortBase, dynamicLeft, planName, initialType, brandKit }: Props) {
   const router = useRouter();
   const editing = !!existing;
   const [type, setType] = useState<QrType>(existing?.type ?? initialType ?? "url");
   const [dataByType, setDataByType] = useState<Record<string, QrData>>(existing ? { [existing.type]: existing.data } : {});
   const [name, setName] = useState(existing?.name ?? "");
   const [dynamicPref, setDynamic] = useState(existing?.dynamic ?? dynamicLeft > 0);
-  const [design, setDesign] = useState<Design>({ ...DEFAULT_DESIGN, ...(existing?.design ?? {}) });
+  const [design, setDesign] = useState<Design>({ ...DEFAULT_DESIGN, ...(existing ? existing.design : brandKit ?? {}) });
+  const [kitSaved, setKitSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   const data = dataByType[type] ?? defaultData(type);
   const canDynamic = TYPES[type].canBeDynamic;
-  const dynamic = editing ? existing.dynamic : canDynamic && dynamicPref;
+  const pageOnly = !!TYPES[type].page;
+  const dynamic = editing ? existing.dynamic : canDynamic && (dynamicPref || pageOnly);
   const contentErr = validate(type, data);
   const designCheck = checkDesign(design);
   const locked = !!existing?.readOnly;
@@ -60,7 +64,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName, initialType
       const res = await fetch(editing ? `/api/codes/${existing.id}` : "/api/codes", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? { name: n, ...(existing.dynamic ? { data } : {}), design } : { name: n, type, dynamic, data, design }),
+        body: JSON.stringify((() => {
+          // a chosen PDF travels beside the data, not in it
+          const { file, ...rest } = data as QrData & { file?: string };
+          const f = typeof file === "string" && file.startsWith("data:") ? { file: { name: String(rest.fileName ?? "document.pdf"), data: file } } : {};
+          return editing ? { name: n, ...(existing.dynamic ? { data: rest } : {}), design, ...f } : { name: n, type, dynamic, data: rest, design, ...f };
+        })()),
       });
       const j = await res.json();
       if (!res.ok) return setError(j.error ?? "Couldn't save.");
@@ -107,9 +116,9 @@ export function Studio({ existing, shortBase, dynamicLeft, planName, initialType
                   <span><strong className="block">Editable</strong>
                     <span className="text-muted">{!canDynamic ? `${TYPES[type].label} codes can only be static.` : dynamicLeft > 0 ? `Change it after printing, see scans. ${dynamicLeft} left on ${planName}.` : <>None left on {planName}. <Link href="/dashboard/billing" className="font-semibold text-accent-ink">Upgrade</Link></>}</span></span>
                 </label>
-                <label className={`flex cursor-pointer gap-3 rounded-lg border p-4 text-sm ${!dynamic ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"}`}>
-                  <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={!dynamic} onChange={() => setDynamic(false)} />
-                  <span><strong className="block">Static</strong><span className="text-muted">Content lives in the image. Free and unlimited, can&apos;t be changed.</span></span>
+                <label className={`flex cursor-pointer gap-3 rounded-lg border p-4 text-sm ${!dynamic ? "border-ink bg-accent-soft shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-border"} ${pageOnly ? "cursor-not-allowed opacity-60" : ""}`}>
+                  <input type="radio" name="kind" className="mt-0.5 accent-accent" checked={!dynamic} disabled={pageOnly} onChange={() => setDynamic(false)} />
+                  <span><strong className="block">Static</strong><span className="text-muted">{pageOnly ? `${TYPES[type].label} codes open a page we host, so they're always editable.` : "Content lives in the image. Free and unlimited, can't be changed."}</span></span>
                 </label>
               </div>
             </fieldset>
@@ -155,6 +164,12 @@ export function Studio({ existing, shortBase, dynamicLeft, planName, initialType
         ) : !editing && dynamic ? (
           <p className="text-center text-xs text-muted">Downloads unlock once the code is created.</p>
         ) : null}
+        {!locked && designCheck.ok && (
+          <button type="button" className="w-full text-center text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline" onClick={async () => {
+            const r = await fetch("/api/account/brand-kit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(design) });
+            if (r.ok) { setKitSaved(true); setTimeout(() => setKitSaved(false), 2500); }
+          }}>{kitSaved ? "Saved as your brand kit ✓" : "Use this style for all new codes"}</button>
+        )}
       </aside>
     </div>
   );

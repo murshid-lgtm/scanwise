@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Icon, type IconName } from "@core/components/icons";
+import { useUi } from "@core/lib/ui-i18n";
 
 const LINKS: [string, string, IconName][] = [
   ["/dashboard", "My codes", "codes"],
@@ -22,6 +23,7 @@ export function useActive() {
 
 export function DashNav() {
   const active = useActive();
+  const t = useUi();
   return (
     <nav aria-label="Dashboard" className="space-y-1">
       {LINKS.map(([href, l, icon]) => {
@@ -31,7 +33,7 @@ export function DashNav() {
             className={`relative flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] transition-colors ${on ? "font-semibold text-white" : "text-muted hover:bg-surface hover:text-ink"}`}>
             {on && <motion.span layoutId="dash-nav" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             <Icon name={icon} className="relative size-[18px]" />
-            <span className="relative">{l}</span>
+            <span className="relative">{t(l)}</span>
           </Link>
         );
       })}

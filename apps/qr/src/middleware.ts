@@ -9,7 +9,7 @@ export function middleware(req: NextRequest) {
   if (!host || OWN.includes(host) || host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app")) return NextResponse.next();
   const path = req.nextUrl.pathname;
   if (/^\/[0-9A-Za-z]{6,16}$/.test(path)) return NextResponse.rewrite(new URL(`/r${path}`, req.url));
-  if (path.startsWith("/r/")) return NextResponse.next();
+  if (path.startsWith("/r/") || path.startsWith("/p/")) return NextResponse.next();
   // anything else on a short domain goes to ScanWise's home page
   return NextResponse.redirect(process.env.APP_URL || "https://qr.mellodeals.com", 302);
 }
