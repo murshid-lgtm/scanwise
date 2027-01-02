@@ -17,7 +17,7 @@ export default async function NewCode({ searchParams }: { searchParams: Promise<
   return (
     <div>
       <PageHeader title="New QR code" subtitle="Choose what it opens, fill in the details, then make it look like your brand." />
-      <Studio shortBase={base} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name} initialType={initialType} />
+      <Studio shortBase={base} dynamicLeft={Math.max(0, plan.dynamic - used.dynamic)} planName={plan.name} initialType={initialType} brandKit={(u.brandKit as never) ?? null} />
     </div>
   );
 }

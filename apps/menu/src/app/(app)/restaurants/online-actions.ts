@@ -6,16 +6,18 @@ import { db, restaurants, reservations } from "@core/db";
 import { requireOwnedRestaurant } from "@/lib/restaurant/access";
 import { parseMoney } from "@/lib/restaurant/money";
 import { ONLINE_DEFAULTS } from "@/lib/restaurant/online";
+import { sendWa, WA_TEXT } from "@/lib/restaurant/whatsapp";
+import { extrasOf } from "@/lib/restaurant/extras";
 
 const str = (fd: FormData, k: string, max = 40) => String(fd.get(k) ?? "").trim().slice(0, max);
 const on = (fd: FormData, k: string) => fd.get(k) === "on";
 const int = (fd: FormData, k: string, min: number, max: number, d: number) => { const v = Math.round(Number(fd.get(k))); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
 const time = (fd: FormData, k: string, d: string) => { const v = str(fd, k, 5); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d; };
 
-function back(rid: string, msg: { ok?: string; error?: string }): never {
+function back(rid: string, msg: { ok?: string; error?: string; wa?: string }): never {
   const path = `/restaurants/${rid}/online`;
   revalidatePath(path);
-  redirect(`${path}?${msg.error ? `error=${encodeURIComponent(msg.error)}` : `ok=${encodeURIComponent(msg.ok ?? "Saved.")}`}`);
+  redirect(`${path}?${msg.error ? `error=${encodeURIComponent(msg.error)}` : `ok=${encodeURIComponent(msg.ok ?? "Saved.")}`}${msg.wa ? `&wa=${encodeURIComponent(msg.wa)}` : ""}`);
 }
 
 export async function saveOnlineAction(rid: string, fd: FormData) {
@@ -33,8 +35,14 @@ export async function saveOnlineAction(rid: string, fd: FormData) {
 
 const STATUSES = ["requested", "confirmed", "seated", "cancelled", "no_show"];
 export async function setBookingAction(rid: string, id: string, status: string) {
-  await requireOwnedRestaurant(rid);
+  const { restaurant: r } = await requireOwnedRestaurant(rid);
   if (!STATUSES.includes(status)) back(rid, { error: "Unknown status." });
-  await db.update(reservations).set({ status }).where(and(eq(reservations.id, id), eq(reservations.restaurantId, rid)));
+  const [b] = await db.update(reservations).set({ status }).where(and(eq(reservations.id, id), eq(reservations.restaurantId, rid))).returning();
+  if (b && status === "confirmed" && extrasOf(r).waBooking) {
+    const sent = await sendWa(r, b.phone, "booking", WA_TEXT.booking(r, b));
+    if (sent.status === "offered" && sent.link) back(rid, { ok: "Booking updated.", wa: sent.link });
+    if (sent.status === "failed") back(rid, { ok: "Booking confirmed. The WhatsApp message didn't go through: see Messages." });
+    if (sent.status === "sent") back(rid, { ok: "Booking confirmed and the guest got a WhatsApp message." });
+  }
   back(rid, { ok: "Booking updated." });
 }

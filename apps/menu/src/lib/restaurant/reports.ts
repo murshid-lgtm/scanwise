@@ -1,4 +1,5 @@
 import "server-only";
+import { appName, extrasOf } from "./extras";
 import { and, eq, gte, lt, inArray, sql, isNotNull } from "drizzle-orm";
 import { db, tabs, orderItems, payments, expenses, scans, diningTables, orders, type Restaurant, type CloseTotals } from "@core/db";
 import { COGS_CATEGORIES } from "./constants";
@@ -62,6 +63,17 @@ export async function salesReport(rest: Restaurant, range: Range) {
   const [scan] = await db.select({ n: sql<number>`count(*)::int` }).from(scans).where(and(inArray(scans.codeId, tableCodes), eq(scans.isBot, false), gte(scans.at, start), lt(scans.at, end)));
   const [guestOrders] = await db.select({ n: sql<number>`count(distinct ${orders.tabId})::int` }).from(orders).where(and(eq(orders.restaurantId, rest.id), eq(orders.source, "guest"), gte(orders.createdAt, start), lt(orders.createdAt, end)));
 
+  // where the sales came from: dine-in, takeaway, online, each delivery app (with its commission)
+  const chanKey = sql<string>`case when ${tabs.deliveryApp} is not null then 'app:' || ${tabs.deliveryApp} when ${tabs.channel} = 'online' then 'online' when ${tabs.kind} = 'dine_in' then 'dine_in' else 'takeaway' end`;
+  const chanRows = await db.select({ k: chanKey, n: sql<number>`count(*)::int`, net: sql<number>`coalesce(sum(${tabs.subtotal} - ${tabs.discount}),0)::int` })
+    .from(tabs).where(closed).groupBy(sql`1`).orderBy(sql`3 desc`);
+  const apps = extrasOf(rest).deliveryApps;
+  const channels = chanRows.map((c) => {
+    const app = c.k.startsWith("app:") ? c.k.slice(4) : null;
+    const pct = app ? apps[app as keyof typeof apps]?.commissionPct ?? 0 : 0;
+    const commission = Math.round((c.net * pct) / 100);
+    return { key: c.k, label: app ? appName(app) : ({ dine_in: "Dine-in", takeaway: "Takeaway and phone", online: "Your online ordering" } as Record<string, string>)[c.k] ?? c.k, bills: c.n, net: c.net, commissionPct: pct, commission, kept: c.net - commission };
+  });
   const net = sum.gross - sum.discounts;
   const byMethod: Record<string, number> = {};
   let tips = 0;
@@ -71,7 +83,7 @@ export async function salesReport(rest: Restaurant, range: Range) {
   const operating = exp.filter((e) => !COGS_CATEGORIES.includes(e.category)).reduce((a, e) => a + e.amount, 0);
   const revenue = net + sum.service;
   return {
-    range, ...sum, net, tips, byMethod, days, hours, items, voids, pays, expenses: exp, scans: scan.n, guestOrders: guestOrders.n,
+    range, ...sum, net, tips, byMethod, channels, days, hours, items, voids, pays, expenses: exp, scans: scan.n, guestOrders: guestOrders.n,
     avgTicket: sum.tabs ? Math.round(sum.total / sum.tabs) : 0,
     pnl: { revenue, purchases, recipeCost, grossProfit: revenue - purchases, operating, profit: revenue - purchases - operating, foodCostPct: net ? (purchases / net) * 100 : 0, recipeCostPct: net ? (recipeCost / net) * 100 : 0 },
   };

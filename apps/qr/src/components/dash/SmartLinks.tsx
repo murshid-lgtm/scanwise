@@ -2,29 +2,33 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Rule = { kind: "device"; value: "ios" | "android" | "desktop"; url: string } | { kind: "country"; value: string; url: string } | { kind: "time"; days: number[]; from: string; to: string; url: string };
+type Rule = { kind: "device"; value: "ios" | "android" | "desktop"; url: string } | { kind: "country"; value: string; url: string } | { kind: "time"; days: number[]; from: string; to: string; url: string } | { kind: "date"; from: string; to?: string; url: string };
 type Ab = { enabled: boolean; variants: { label: string; url: string; weight: number }[] };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const COUNTRIES: [string, string][] = [["QA", "Qatar"], ["SA", "Saudi Arabia"], ["AE", "UAE"], ["KW", "Kuwait"], ["BH", "Bahrain"], ["OM", "Oman"], ["EG", "Egypt"], ["IN", "India"], ["PK", "Pakistan"], ["GB", "United Kingdom"], ["US", "United States"]];
 
-export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, variants, domains, domainId, defaultHost }: {
-  id: string; canEdit: boolean; plan: { name: string; rules: boolean; ab: boolean }; rules: Rule[]; ab: Ab | null;
+export function SmartLinks({ id, isUrl = true, canEdit, plan, rules: initRules, ab: initAb, variants, domains, domainId, defaultHost, expiresAt: initExp, expiredUrl: initExpUrl }: {
+  id: string; isUrl?: boolean; canEdit: boolean; plan: { name: string; rules: boolean; ab: boolean }; rules: Rule[]; ab: Ab | null;
   variants: { variant: string | null; n: number }[] | null; domains: { id: string; hostname: string }[]; domainId: string | null; defaultHost: string;
+  /** "2027-03-01T23:59" in Qatar time, or "" */
+  expiresAt: string; expiredUrl: string;
 }) {
   const router = useRouter();
   const [rules, setRules] = useState<Rule[]>(initRules);
   const [ab, setAb] = useState<Ab>(initAb ?? { enabled: false, variants: [{ label: "A", url: "", weight: 50 }, { label: "B", url: "", weight: 50 }] });
   const [domain, setDomain] = useState(domainId ?? "");
+  const [expiresAt, setExpiresAt] = useState(initExp);
+  const [expiredUrl, setExpiredUrl] = useState(initExpUrl);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const lock = !canEdit || !plan.rules;
 
-  const add = (kind: Rule["kind"]) => setRules((r) => [...r, kind === "device" ? { kind, value: "ios", url: "" } : kind === "country" ? { kind, value: "QA", url: "" } : { kind, days: [0, 1, 2, 3, 4, 5, 6], from: "07:00", to: "11:00", url: "" }]);
+  const add = (kind: Rule["kind"]) => setRules((r) => [...r, kind === "device" ? { kind, value: "ios", url: "" } : kind === "country" ? { kind, value: "QA", url: "" } : kind === "date" ? { kind, from: "", to: "", url: "" } : { kind, days: [0, 1, 2, 3, 4, 5, 6], from: "07:00", to: "11:00", url: "" }]);
   const upd = (i: number, patch: Partial<Rule>) => setRules((r) => r.map((x, j) => (j === i ? ({ ...x, ...patch } as Rule) : x)));
 
   async function save() {
     setBusy(true); setMsg(null);
-    const res = await fetch(`/api/codes/${id}/smart`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rules, ab: plan.ab ? ab : null, domainId: domain || null }) }).catch(() => null);
+    const res = await fetch(`/api/codes/${id}/smart`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rules, ab: plan.ab ? ab : null, domainId: domain || null, expiresAt: expiresAt || null, expiredUrl: expiredUrl || null }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : { error: "No connection." };
     setBusy(false);
     if (!res?.ok) return setMsg({ error: j.error ?? "Couldn't save." });
@@ -36,8 +40,8 @@ export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, va
     <section className="mt-6 rounded-xl bg-white p-5 ring-1 ring-border sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="display-sm text-2xl">Smart link</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Send people to different pages depending on their phone, country or the time of day, and test two pages against each other. The printed code stays the same.</p>
+          <h2 className="display-sm text-2xl">{isUrl ? "Smart link" : "Link settings"}</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">{isUrl ? "Send people to different pages depending on their phone, country, the time of day or the date, and test two pages against each other. The printed code stays the same." : "Set an end date for a campaign, or print it on your own short domain."}</p>
         </div>
         {!plan.rules && <a href="/dashboard/billing" className="btn-primary btn-sm">Upgrade to use</a>}
       </div>
@@ -46,6 +50,7 @@ export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, va
         <div className="mt-4 flex flex-wrap gap-2">{variants.map((v) => <span key={v.variant ?? "base"} className="chip bg-surface px-3 py-1.5 text-sm">{v.variant ? v.variant.replace(/^rule:/, "Rule: ").replace(/^ab:/, "Variant ") : "Main link"} · <b className="ms-1">{v.n}</b></span>)}</div>
       )}
 
+      {isUrl && <>
       <fieldset disabled={lock} className="mt-5 space-y-3 disabled:opacity-60">
         <legend className="mb-2 font-semibold">Rules <span className="font-normal text-muted">(the first one that matches wins)</span></legend>
         {rules.map((r, i) => (
@@ -60,6 +65,13 @@ export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, va
                 <span className="text-xs text-muted">Qatar time</span>
               </>
             )}
+            {r.kind === "date" && (
+              <>
+                <span className="text-sm">from</span><input aria-label="Starts" type="datetime-local" className="input h-10 w-auto" value={r.from} onChange={(e) => upd(i, { from: e.target.value })} />
+                <span className="text-sm">until</span><input aria-label="Ends" type="datetime-local" className="input h-10 w-auto" value={r.to ?? ""} onChange={(e) => upd(i, { to: e.target.value })} />
+                <span className="text-xs text-muted">Qatar time · leave “until” empty to keep it</span>
+              </>
+            )}
             <span className="text-sm font-semibold">go to</span>
             <input aria-label="Rule destination" type="url" placeholder="https://…" className="input h-10 min-w-48 flex-1" value={r.url} onChange={(e) => upd(i, { url: e.target.value })} />
             <button type="button" aria-label="Remove rule" className="btn-ghost btn-sm" onClick={() => setRules((x) => x.filter((_, j) => j !== i))}>×</button>
@@ -69,6 +81,7 @@ export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, va
           <button type="button" className="btn-secondary btn-sm" onClick={() => add("device")}>+ By device</button>
           <button type="button" className="btn-secondary btn-sm" onClick={() => add("country")}>+ By country</button>
           <button type="button" className="btn-secondary btn-sm" onClick={() => add("time")}>+ By time of day</button>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => add("date")}>+ From a date</button>
         </div>
       </fieldset>
 
@@ -87,6 +100,17 @@ export function SmartLinks({ id, canEdit, plan, rules: initRules, ab: initAb, va
             {ab.variants.length < 4 && <button type="button" className="btn-ghost btn-sm" onClick={() => setAb({ ...ab, variants: [...ab.variants, { label: "ABCD"[ab.variants.length], url: "", weight: 25 }] })}>+ Another page</button>}
           </div>
         )}
+      </fieldset>
+      </>}
+
+      <fieldset disabled={lock} className="mt-6 disabled:opacity-60">
+        <legend className="mb-2 font-semibold">End date</legend>
+        <p className="mb-2 text-sm text-muted">When the campaign is over, the code stops opening the offer. People who scan it after that see your fallback page, or a short “this offer has ended” note.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input aria-label="Stops working after" type="datetime-local" className="input h-10 w-auto" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+          <input aria-label="After it ends, go to" type="url" placeholder="After it ends, go to (optional) https://…" className="input h-10 min-w-56 flex-1" value={expiredUrl} onChange={(e) => setExpiredUrl(e.target.value)} />
+          {expiresAt && <button type="button" className="btn-ghost btn-sm" onClick={() => { setExpiresAt(""); setExpiredUrl(""); }}>Remove end date</button>}
+        </div>
       </fieldset>
 
       <div className="mt-6">

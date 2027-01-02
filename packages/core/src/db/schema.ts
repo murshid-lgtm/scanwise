@@ -4,7 +4,7 @@ import {
 import type { AdapterAccountType } from "next-auth/adapters";
 
 export const planEnum = pgEnum("plan", ["free", "pro", "business", "agency"]);
-export const qrTypeEnum = pgEnum("qr_type", ["url", "text", "wifi", "whatsapp", "email", "phone", "sms", "maps", "vcard", "menu"]);
+export const qrTypeEnum = pgEnum("qr_type", ["url", "text", "wifi", "whatsapp", "email", "phone", "sms", "maps", "vcard", "menu", "bio", "card", "pdf", "review"]);
 export const statusEnum = pgEnum("code_status", ["active", "paused", "deleted"]);
 
 export const users = pgTable("user", {
@@ -25,6 +25,12 @@ export const users = pgTable("user", {
   menuCancelAtPeriodEnd: boolean("menu_cancel_at_period_end").notNull().default(false),
   /** shown to people invited to this account's ScanWise workspace */
   workspaceName: text("workspace_name"),
+  /** interface language for both apps: "en" or "ar" */
+  locale: text("locale").notNull().default("en"),
+  /** saved look applied to every new code */
+  brandKit: jsonb("brand_kit").$type<Record<string, unknown> | null>(),
+  /** GA4 / Meta server-side events and automatic UTM tags for this workspace */
+  tracking: jsonb("tracking").$type<Partial<TrackingSettings>>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -54,10 +60,14 @@ export const verificationTokens = pgTable("verificationToken", {
   expires: timestamp("expires", { mode: "date" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.identifier, t.token] })]);
 
+export type TrackingSettings = { utm: boolean; utmSource: string; ga4Id: string; ga4Secret: string; metaPixelId: string; metaToken: string };
+
 export type LinkRule =
   | { kind: "device"; value: "ios" | "android" | "desktop"; url: string }
   | { kind: "country"; value: string; url: string }
-  | { kind: "time"; days: number[]; from: string; to: string; url: string };
+  | { kind: "time"; days: number[]; from: string; to: string; url: string }
+  /** from a date and time (Qatar time, ISO) until another, optional */
+  | { kind: "date"; from: string; to?: string; url: string };
 export type AbTest = { enabled: boolean; variants: { label: string; url: string; weight: number }[] };
 
 export const codes = pgTable("qr_code", {
@@ -79,6 +89,9 @@ export const codes = pgTable("qr_code", {
   rules: jsonb("rules").$type<LinkRule[]>().notNull().default([]),
   ab: jsonb("ab").$type<AbTest | null>(),
   createdBy: text("created_by"),
+  /** after this moment the code stops working and shows expiredUrl (or a "campaign ended" page) */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  expiredUrl: text("expired_url"),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -97,6 +110,26 @@ export const scans = pgTable("scan", {
   /** which rule or A/B variant sent this scan, e.g. "rule:ios", "ab:B" */
   variant: text("variant"),
 }, (t) => [index("scan_code_at").on(t.codeId, t.at)]);
+
+/** The file behind a PDF code, kept apart so code lists stay small. Base64, up to 3 MB. */
+export const codeFiles = pgTable("code_file", {
+  codeId: uuid("code_id").primaryKey().references(() => codes.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  data: text("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Ratings left on a ScanWise review page (the unhappy ones stay private). */
+export const pageFeedback = pgTable("page_feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codeId: uuid("code_id").notNull().references(() => codes.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  contact: text("contact"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("pagefeedback_code").on(t.codeId, t.createdAt)]);
 
 /** People invited to work in someone's ScanWise account. The account owner is the workspace. */
 export const teamMembers = pgTable("team_member", {
@@ -148,6 +181,19 @@ export type OnlineSettings = {
   reservations: boolean; maxParty: number; openFrom: string; openTo: string;
 };
 
+export type DeliveryApp = "talabat" | "snoonu" | "keeta" | "other";
+export type RestaurantExtras = {
+  googleReviewUrl: string;
+  feedback: boolean;
+  /** WhatsApp Cloud API (automatic messages); without it staff send one-tap messages */
+  waPhoneId: string; waToken: string;
+  waBooking: boolean; waReady: boolean; waPoints: boolean;
+  deliveryApps: Partial<Record<DeliveryApp, { on: boolean; commissionPct: number }>>;
+  webhookSecret: string;
+  paper: "80" | "58"; autoPrintKitchen: boolean; printLogo: boolean;
+  staffLocale: "en" | "ar";
+};
+
 export const restaurants = pgTable("restaurant", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -178,6 +224,7 @@ export const restaurants = pgTable("restaurant", {
   online: jsonb("online").$type<Partial<OnlineSettings>>().notNull().default({}),
   /** branch that follows another restaurant's menu */
   menuSourceId: uuid("menu_source_id"),
+  extras: jsonb("extras").$type<Partial<RestaurantExtras>>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("restaurant_owner").on(t.ownerId)]);
 
@@ -288,6 +335,8 @@ export const tabs = pgTable("tab", {
   promoId: uuid("promo_id"),
   deliveryAddress: text("delivery_address"),
   pickupAt: timestamp("pickup_at", { withTimezone: true }),
+  deliveryApp: text("delivery_app"),
+  externalRef: text("external_ref"),
 }, (t) => [index("tab_restaurant_status").on(t.restaurantId, t.status), index("tab_table").on(t.tableId, t.status), index("tab_closed").on(t.restaurantId, t.closedAt)]);
 
 /** One round sent to the kitchen. */
@@ -300,6 +349,8 @@ export const orders = pgTable("order", {
   source: text("source").notNull().default("guest"),
   note: text("note"),
   staffId: uuid("staff_id").references(() => staff.id, { onDelete: "set null" }),
+  /** set by an offline POS so a replayed order is only created once */
+  clientKey: text("client_key").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("order_restaurant_status").on(t.restaurantId, t.status), index("order_tab").on(t.tabId)]);
@@ -335,6 +386,7 @@ export const payments = pgTable("payment", {
   tip: integer("tip").notNull().default(0),
   label: text("label"),
   staffId: uuid("staff_id").references(() => staff.id, { onDelete: "set null" }),
+  clientKey: text("client_key").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
 }, (t) => [index("payment_tab").on(t.tabId), index("payment_restaurant_paid").on(t.restaurantId, t.paidAt), uniqueIndex("payment_provider_ref").on(t.provider, t.providerRef)]);
@@ -456,6 +508,31 @@ export const reservations = pgTable("reservation", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("reservation_restaurant_at").on(t.restaurantId, t.at)]);
 
+/** After-meal rating from a guest. 4–5 stars are invited to review on Google. */
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  tabId: uuid("tab_id").references(() => tabs.id, { onDelete: "set null" }),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  name: text("name"),
+  phone: text("phone"),
+  toGoogle: boolean("to_google").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("feedback_restaurant_at").on(t.restaurantId, t.createdAt), uniqueIndex("feedback_tab").on(t.tabId)]);
+
+/** Every WhatsApp message Tablewise sent or offered, for the owner's log. */
+export const waMessages = pgTable("wa_message", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurants.id, { onDelete: "cascade" }),
+  to: text("to").notNull(),
+  kind: text("kind").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull(),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("wamsg_restaurant_at").on(t.restaurantId, t.createdAt)]);
+
 export type CloseTotals = {
   tabs: number; covers: number; gross: number; discounts: number; net: number; service: number; tax: number; total: number; tips: number;
   byMethod: Record<string, number>; voids: number; voidValue: number; cost: number; expenses: number;
@@ -495,4 +572,6 @@ export type Promo = typeof promos.$inferSelect;
 export type PriceRule = typeof priceRules.$inferSelect;
 export type Reservation = typeof reservations.$inferSelect;
 export type TeamMember = typeof teamMembers.$inferSelect;
+export type Feedback = typeof feedback.$inferSelect;
+export type WaMessage = typeof waMessages.$inferSelect;
 export type CustomDomain = typeof customDomains.$inferSelect;

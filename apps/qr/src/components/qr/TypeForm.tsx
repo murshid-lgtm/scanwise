@@ -18,7 +18,22 @@ export function TypeForm({ type, data, onChange, disabled, idPrefix = "f" }: { t
         return (
           <div key={f.key} className={span}>
             <label htmlFor={id} className="label">{f.label}{f.optional && f.kind !== "select" ? <span className="font-normal text-muted"> (optional)</span> : null}</label>
-            {f.kind === "textarea" ? (
+            {f.kind === "file" ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <label className={`btn-secondary btn-sm cursor-pointer ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+                  {data.fileName ? "Replace PDF" : "Choose PDF"}
+                  <input id={id} type="file" accept="application/pdf" className="sr-only" disabled={disabled} onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 3 * 1024 * 1024) { alert("That PDF is over 3 MB. Save a smaller version and try again."); return; }
+                    const r = new FileReader();
+                    r.onload = () => onChange({ ...data, file: String(r.result), fileName: file.name, fileSize: String(file.size) });
+                    r.readAsDataURL(file);
+                  }} />
+                </label>
+                {data.fileName ? <span className="text-sm">{String(data.fileName)} <span className="text-muted">· {(Number(data.fileSize ?? 0) / 1024 / 1024).toFixed(1)} MB</span></span> : <span className="text-sm text-muted">No file yet</span>}
+              </div>
+            ) : f.kind === "textarea" ? (
               <textarea id={id} className="input" rows={3} placeholder={f.placeholder} value={String(data[f.key] ?? "")} disabled={disabled} onChange={(e) => set(f.key, e.target.value)} maxLength={1500} />
             ) : f.kind === "select" ? (
               <select id={id} className="input" value={String(data[f.key] ?? f.options?.[0]?.value)} disabled={disabled} onChange={(e) => set(f.key, e.target.value)}>

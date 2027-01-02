@@ -4,6 +4,7 @@ import { db, tabs, orders, orderItems, diningTables, serviceRequests, payments, 
 import { apiVenue, type Actor, type Role } from "./access";
 import { OrderError, tabDetail, type TabDetail } from "./ordering";
 import { computeTotals } from "./money";
+import { appName } from "./extras";
 
 type Ctx = { params: Promise<Record<string, string>> };
 /** Wraps a venue API handler: checks who's signed in and their role, turns OrderErrors into 400s. */
@@ -40,7 +41,9 @@ export async function kitchenOrders(rid: string) {
   return list.map(({ o, t }) => ({
     id: o.id, number: o.number, status: o.status, source: o.source, note: o.note, createdAt: o.createdAt, updatedAt: o.updatedAt,
     where: t.tableId ? tbls.find((x) => x.id === t.tableId)?.label ?? "Table"
+      : t.deliveryApp ? `${appName(t.deliveryApp)}${t.externalRef ? ` #${t.externalRef}` : ""}${t.customerName ? ` · ${t.customerName}` : ""}`
       : `${t.channel === "online" ? (t.kind === "delivery" ? "Online delivery" : "Online pickup") : t.kind === "delivery" ? "Delivery" : "Takeaway"}${t.customerName ? ` · ${t.customerName}` : ""}`,
+    app: t.deliveryApp,
     items: items.filter((i) => i.orderId === o.id).map((i) => ({ id: i.id, name: i.name, qty: i.qty, mods: i.mods.map((m) => m.name), note: i.note, voided: i.voided })),
   }));
 }
@@ -58,7 +61,7 @@ export async function floor(rid: string) {
     const tot = computeTotals(items.filter((i) => i.tabId === t.id), { discount: t.discount, serviceBps: r.serviceBps, taxBps: r.taxBps, serviceWaived: t.serviceWaived });
     const paid = pays.filter((p) => p.tabId === t.id).reduce((a, p) => a + p.amount, 0);
     const st = ords.filter((o) => o.tabId === t.id).map((o) => o.status);
-    return { id: t.id, total: tot.total, due: Math.max(0, tot.total - paid), items: items.filter((i) => i.tabId === t.id && !i.voided).reduce((a, i) => a + i.qty, 0), openedAt: t.openedAt, customerName: t.customerName, kind: t.kind, channel: t.channel,
+    return { id: t.id, total: tot.total, due: Math.max(0, tot.total - paid), items: items.filter((i) => i.tabId === t.id && !i.voided).reduce((a, i) => a + i.qty, 0), openedAt: t.openedAt, customerName: t.customerName, kind: t.kind, channel: t.channel, app: t.deliveryApp, ref: t.externalRef, phone: t.customerPhone || t.loyaltyPhone,
       kitchen: st.includes("new") ? "new" : st.includes("preparing") ? "preparing" : st.includes("ready") ? "ready" : st.length ? "served" : null };
   };
   return {
